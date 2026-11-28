@@ -1,3 +1,19 @@
+custom-toolbox (26.11.2) mx; urgency=medium
+
+  * Open Custom Toolbox on X11 even when the graphics driver cannot start
+    OpenGL
+  * Show command-line help and version information without a graphical
+    session
+  * Show installed apps whose program paths contain spaces
+  * Ignore options written in comments after program names containing an
+    apostrophe
+  * Report authorization failures and honor the working folder when a
+    launcher uses the full path to pkexec
+  * Install support for SVG icons with the Debian package
+  * Offer an x86-64 AppImage with example launcher lists
+
+ -- Adrian <adrian@mxlinux.org>  Sat, 28 Nov 2026 12:39:15 -0500
+
 custom-toolbox (26.11.1) mx; urgency=medium
 
   * Closing the toolbox no longer hangs while an app started as administrator
