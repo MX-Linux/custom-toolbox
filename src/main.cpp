@@ -34,6 +34,7 @@
 #include <QProcess>
 #include <QQmlApplicationEngine>
 #include <QQuickStyle>
+#include <QQuickWindow>
 #include <QTranslator>
 #include <QUrl>
 #include <QtGlobal>
@@ -139,6 +140,14 @@ int main(int argc, char *argv[])
         "file", QObject::tr("Full path and name of the .list file you want to load. "
                             "Supports both custom format (Key=Value) and INI format ([Section])."));
     parser.process(*app);
+
+    // The dashboard uses only 2D controls. On X11 it can draw without a working
+    // GLX or EGL configuration. Keep the renderer choice local to this application.
+    if (QApplication::platformName() == QLatin1String("xcb")
+        && qEnvironmentVariableIsEmpty("QT_QUICK_BACKEND") && qEnvironmentVariableIsEmpty("QMLSCENE_DEVICE")
+        && qEnvironmentVariableIsEmpty("QSG_RHI_BACKEND")) {
+        QQuickWindow::setGraphicsApi(QSGRendererInterface::Software);
+    }
 
     QApplication::setApplicationDisplayName(QObject::tr("Custom Toolbox"));
     const auto bundledIcon = QStringLiteral(":/qt/qml/CustomToolbox/icons/custom-toolbox.svg");

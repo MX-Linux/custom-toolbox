@@ -49,6 +49,20 @@ Show the application version.
 .TP
 .I file.list
 The full path of a custom toolbox file to load. If omitted, the application opens a file chooser.
+.SH RENDERING
+On X11, Custom Toolbox uses Qt Quick's software renderer by default so the dashboard
+can open even when OpenGL initialization fails. This default applies only to
+the dashboard. To request OpenGL, run
+.PP
+.EX
+QSG_RHI_BACKEND=opengl custom-toolbox
+.EE
+.PP
+To request software rendering explicitly on any platform, run
+.PP
+.EX
+QT_QUICK_BACKEND=software custom-toolbox
+.EE
 .SH FILES
 .TP
 .I /etc/custom-toolbox
