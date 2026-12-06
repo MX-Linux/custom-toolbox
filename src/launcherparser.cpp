@@ -43,7 +43,7 @@ bool isEscapedAt(QStringView text, qsizetype index)
 }
 
 // Decode a raw INI list value the way QSettings does (escapes, line continuations, ','
-// separators, ';' comments, quotes wrapping a whole element), except that a double quote
+// separators, quotes wrapping a whole element), except that a double quote
 // inside an element is kept, because QSettings would erase the boundaries of an alias such
 // as alias="My:root:Tool" and let its contents be read as flags.
 QStringList decodeRawIniList(QStringView value)
@@ -88,8 +88,6 @@ QStringList decodeRawIniList(QStringView value)
             current.append(c);
         } else if (!quoted && c == QLatin1Char(',')) {
             finishElement();
-        } else if (!quoted && c == QLatin1Char(';')) {
-            break;
         } else if (c != QLatin1Char('\\')) {
             current.append(c);
         } else if (++i < value.size()) {
@@ -206,14 +204,26 @@ std::optional<QHash<QString, QStringList>> rawIniItems(const QString &path)
     const QString text = QString::fromUtf8(file.readAll());
     QStringList lines;
     QString line;
+    bool quoted = false;
     for (qsizetype i = 0; i < text.size(); ++i) {
+        if (!quoted && text[i] == QLatin1Char(';')) {
+            // A backslash in a comment cannot continue the line.
+            i = text.indexOf(QLatin1Char('\n'), i);
+            if (i < 0) {
+                break;
+            }
+        }
         if (text[i] == QLatin1Char('\\') && i + 1 < text.size()) {
             line.append(text[i]);
             line.append(text[++i]);
         } else if (text[i] == QLatin1Char('\n')) {
             lines.append(line);
             line.clear();
+            quoted = false;
         } else {
+            if (text[i] == QLatin1Char('"')) {
+                quoted = !quoted;
+            }
             line.append(text[i]);
         }
     }
@@ -224,7 +234,7 @@ std::optional<QHash<QString, QStringList>> rawIniItems(const QString &path)
     for (const QString &rawLine : std::as_const(lines)) {
         const QStringView logicalLine = QStringView(rawLine).trimmed();
         if (logicalLine.startsWith(QLatin1Char('['))) {
-            const qsizetype end = logicalLine.lastIndexOf(QLatin1Char(']'));
+            const qsizetype end = logicalLine.indexOf(QLatin1Char(']'));
             if (end > 0) {
                 const QStringView rawSection = logicalLine.mid(1, end - 1).trimmed();
                 if (rawSection.compare(QLatin1String("general"), Qt::CaseInsensitive) == 0) {

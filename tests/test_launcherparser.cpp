@@ -171,6 +171,8 @@ void LauncherParserTest::keepsLiteralIniAliasBoundaries_data()
                                    << QStringList {R"(sample|My":root:Tool|)"};
     QTest::newRow("comma-and-comment") << QByteArray(R"(other:terminal:alias="A, B":root ; note)")
                                        << QStringList {"other|A, B|rt"};
+    QTest::newRow("quoted-semicolon") << QByteArray(R"(sample:alias="One; Two" ; note)")
+                                      << QStringList {"sample|One; Two|"};
     QTest::newRow("continuation") << QByteArray("one:root,\\\n  two:terminal") << QStringList {"one||r", "two||t"};
     QTest::newRow("hex-escape") << QByteArray(R"(sample:alias="\x41lias")") << QStringList {"sample|Alias|"};
     QTest::newRow("single-quotes") << QByteArray("sample:alias='It:root'") << QStringList {"sample|It:root|"};
@@ -223,6 +225,10 @@ void LauncherParserTest::readsItemsFromEncodedSections_data()
     QTest::newRow("latin1-escape") << QString::fromUtf8("Ünï") << QByteArray("[%DCn%EF]\nitems=");
     QTest::newRow("general-group-key") << QString("Utilities") << QByteArray("[General]\nUtilities\\items=");
     QTest::newRow("encoded-key") << QString("Utilities") << QByteArray("[ Utilities ]\n%69tems =");
+    QTest::newRow("comment-after-header") << QString("Utilities") << QByteArray("[Utilities] ; [note]\nitems=");
+    QTest::newRow("comment-ending-in-backslash") << QString("Utilities") << QByteArray("[Utilities]\n  ; note \\\nitems=");
+    QTest::newRow("inline-comment-ending-in-backslash")
+        << QString("Utilities") << QByteArray("[Utilities]\nother=value ; note \\\nitems=");
 }
 
 void LauncherParserTest::readsItemsFromEncodedSections()
