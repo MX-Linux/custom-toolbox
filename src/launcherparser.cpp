@@ -649,7 +649,7 @@ LauncherParser::ParseResult LauncherParser::parse(const QString &text, const QSt
         if (splitPos > 0) {
             keyView = lineView.left(splitPos).trimmed();
             valueView = lineView.mid(splitPos + 1).trimmed();
-            if (valueView.startsWith(QLatin1Char('"')) && valueView.endsWith(QLatin1Char('"'))) {
+            if (valueView.size() >= 2 && valueView.front() == QLatin1Char('"') && valueView.back() == valueView.front()) {
                 valueView = valueView.mid(1, valueView.size() - 2);
             }
         } else {
@@ -709,8 +709,8 @@ LauncherParser::ParseResult LauncherParser::parse(const QString &text, const QSt
                     // `=`-separated form: `app alias="My App"` — valueView holds the alias.
                     alias = valueView.toString();
                 }
-                if ((alias.startsWith(QLatin1Char('"')) && alias.endsWith(QLatin1Char('"')))
-                    || (alias.startsWith(QLatin1Char('\'')) && alias.endsWith(QLatin1Char('\'')))) {
+                if (alias.size() >= 2 && alias.front() == alias.back()
+                    && (alias.front() == QLatin1Char('"') || alias.front() == QLatin1Char('\''))) {
                     alias = alias.mid(1, alias.size() - 2);
                 }
                 if (alias.isEmpty()) {

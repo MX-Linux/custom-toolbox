@@ -11,6 +11,7 @@ class LauncherParserTest : public QObject
 
 private slots:
     void parsesCustomFormatWithQuotedAliasAndComment();
+    void preservesLoneCustomQuotes();
     void keepsEqualsSignsInCustomAliases_data();
     void keepsEqualsSignsInCustomAliases();
     void stripsCommentsAfterLiteralExecutableNames();
@@ -47,6 +48,16 @@ void LauncherParserTest::parsesCustomFormatWithQuotedAliasAndComment()
     QVERIFY(item.root);
     QVERIFY(item.terminal);
     QVERIFY(!item.user);
+}
+
+void LauncherParserTest::preservesLoneCustomQuotes()
+{
+    const auto result = LauncherParser::parse("Category=\"\nfirst alias \"\nsecond alias='\n", "en_US");
+
+    QCOMPARE(result.categories, QStringList {"\""});
+    QCOMPARE(result.items.size(), 2);
+    QCOMPARE(result.items.at(0).alias, "\"");
+    QCOMPARE(result.items.at(1).alias, "'");
 }
 
 void LauncherParserTest::keepsEqualsSignsInCustomAliases_data()
