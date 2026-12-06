@@ -4,7 +4,7 @@
 <context>
     <name>LauncherCard</name>
     <message>
-        <location filename="../../../../../custom-toolbox/qml/components/LauncherCard.qml" line="78"/>
+        <location filename="../qml/components/LauncherCard.qml" line="78"/>
         <source>Open this launcher</source>
         <translation type="unfinished"></translation>
     </message>
@@ -12,74 +12,74 @@
 <context>
     <name>Main</name>
     <message>
-        <location filename="../../../../../custom-toolbox/qml/Main.qml" line="50"/>
+        <location filename="../qml/Main.qml" line="50"/>
         <source>Configuration error</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../../../../custom-toolbox/qml/Main.qml" line="153"/>
+        <location filename="../qml/Main.qml" line="153"/>
         <source>Search launchers</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../../../../custom-toolbox/qml/Main.qml" line="176"/>
+        <location filename="../qml/Main.qml" line="176"/>
         <source>Search launchers and tasks…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../../../../custom-toolbox/qml/Main.qml" line="188"/>
+        <location filename="../qml/Main.qml" line="188"/>
         <source>Clear search</source>
         <translation>Zoekresultaten wissen</translation>
     </message>
     <message>
-        <location filename="../../../../../custom-toolbox/qml/Main.qml" line="220"/>
+        <location filename="../qml/Main.qml" line="220"/>
         <source>More options</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../../../../custom-toolbox/qml/Main.qml" line="284"/>
+        <location filename="../qml/Main.qml" line="284"/>
         <source>CATEGORIES</source>
         <translation>CATEGORIEËN</translation>
     </message>
     <message>
-        <location filename="../../../../../custom-toolbox/qml/Main.qml" line="345"/>
-        <location filename="../../../../../custom-toolbox/qml/Main.qml" line="651"/>
+        <location filename="../qml/Main.qml" line="345"/>
+        <location filename="../qml/Main.qml" line="651"/>
         <source>Launch at login</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../../../../custom-toolbox/qml/Main.qml" line="352"/>
+        <location filename="../qml/Main.qml" line="352"/>
         <source>Open this toolbox automatically</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../../../../custom-toolbox/qml/Main.qml" line="362"/>
-        <location filename="../../../../../custom-toolbox/qml/Main.qml" line="661"/>
+        <location filename="../qml/Main.qml" line="362"/>
+        <location filename="../qml/Main.qml" line="661"/>
         <source>Launch this toolbox at login</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../../../../custom-toolbox/qml/Main.qml" line="449"/>
+        <location filename="../qml/Main.qml" line="449"/>
         <source>Search results</source>
         <translation>Zoekresultaten</translation>
     </message>
     <message>
-        <location filename="../../../../../custom-toolbox/qml/Main.qml" line="451"/>
+        <location filename="../qml/Main.qml" line="451"/>
         <source>All launchers</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../../../../custom-toolbox/qml/Main.qml" line="461"/>
+        <location filename="../qml/Main.qml" line="461"/>
         <source>Results matching “%1”</source>
         <translation>Resultaten die overeenkomen met “%1”</translation>
     </message>
     <message>
-        <location filename="../../../../../custom-toolbox/qml/Main.qml" line="462"/>
+        <location filename="../qml/Main.qml" line="462"/>
         <source>Choose a launcher to start an application or task</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../../../../../custom-toolbox/qml/Main.qml" line="476"/>
+        <location filename="../qml/Main.qml" line="476"/>
         <source>%n launcher(s)</source>
         <translation type="unfinished">
             <numerusform></numerusform>
@@ -87,65 +87,65 @@
         </translation>
     </message>
     <message>
-        <location filename="../../../../../custom-toolbox/qml/Main.qml" line="230"/>
-        <location filename="../../../../../custom-toolbox/qml/Main.qml" line="492"/>
+        <location filename="../qml/Main.qml" line="230"/>
+        <location filename="../qml/Main.qml" line="492"/>
         <source>Condensed view</source>
         <translation>Beknopt overzicht</translation>
     </message>
     <message>
-        <location filename="../../../../../custom-toolbox/qml/Main.qml" line="502"/>
+        <location filename="../qml/Main.qml" line="502"/>
         <source>Use condensed launcher view</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../../../../custom-toolbox/qml/Main.qml" line="505"/>
+        <location filename="../qml/Main.qml" line="505"/>
         <source>Show more launchers at once</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../../../../custom-toolbox/qml/Main.qml" line="239"/>
-        <location filename="../../../../../custom-toolbox/qml/Main.qml" line="524"/>
+        <location filename="../qml/Main.qml" line="239"/>
+        <location filename="../qml/Main.qml" line="524"/>
         <source>Hide categories</source>
         <translation>Categorieën verbergen</translation>
     </message>
     <message>
-        <location filename="../../../../../custom-toolbox/qml/Main.qml" line="534"/>
+        <location filename="../qml/Main.qml" line="534"/>
         <source>Hide the category list</source>
         <translation>De categorielijst verbergen</translation>
     </message>
     <message>
-        <location filename="../../../../../custom-toolbox/qml/Main.qml" line="537"/>
+        <location filename="../qml/Main.qml" line="537"/>
         <source>Use the whole window for launchers</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../../../../custom-toolbox/qml/Main.qml" line="634"/>
+        <location filename="../qml/Main.qml" line="634"/>
         <source>No launchers found
 Try a different search or category.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../../../../custom-toolbox/qml/Main.qml" line="692"/>
+        <location filename="../qml/Main.qml" line="692"/>
         <source>About %1</source>
         <translation>Over %1</translation>
     </message>
     <message>
-        <location filename="../../../../../custom-toolbox/qml/Main.qml" line="742"/>
+        <location filename="../qml/Main.qml" line="742"/>
         <source>Version %1</source>
         <translation>Versie %1</translation>
     </message>
     <message>
-        <location filename="../../../../../custom-toolbox/qml/Main.qml" line="748"/>
+        <location filename="../qml/Main.qml" line="748"/>
         <source>Custom Toolbox creates focused collections of application launchers and system tasks.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../../../../custom-toolbox/qml/Main.qml" line="756"/>
+        <location filename="../qml/Main.qml" line="756"/>
         <source>License</source>
         <translation>Licentie</translation>
     </message>
     <message>
-        <location filename="../../../../../custom-toolbox/qml/Main.qml" line="765"/>
+        <location filename="../qml/Main.qml" line="765"/>
         <source>Copyright © MX Linux</source>
         <translation>Copyright © MX Linux</translation>
     </message>
@@ -153,208 +153,208 @@ Try a different search or category.</source>
 <context>
     <name>MainWindow</name>
     <message>
-        <location filename="../../../../../custom-toolbox/src/launchermodel.h" line="112"/>
+        <location filename="../src/launchermodel.h" line="112"/>
         <source>Custom Toolbox</source>
         <translation>Aangepast Gereedschap</translation>
     </message>
     <message>
-        <location filename="../../../../../custom-toolbox/qml/Main.qml" line="208"/>
-        <location filename="../../../../../custom-toolbox/qml/Main.qml" line="253"/>
+        <location filename="../qml/Main.qml" line="208"/>
+        <location filename="../qml/Main.qml" line="253"/>
         <source>About...</source>
         <translation>Over...</translation>
     </message>
     <message>
-        <location filename="../../../../../custom-toolbox/qml/Main.qml" line="666"/>
+        <location filename="../qml/Main.qml" line="666"/>
         <source>Edit</source>
         <translation>Bewerken</translation>
     </message>
     <message>
-        <location filename="../../../../../custom-toolbox/qml/Main.qml" line="199"/>
-        <location filename="../../../../../custom-toolbox/qml/Main.qml" line="249"/>
-        <location filename="../../../../../custom-toolbox/src/launchermodel.cpp" line="876"/>
+        <location filename="../qml/Main.qml" line="199"/>
+        <location filename="../qml/Main.qml" line="249"/>
+        <location filename="../src/launchermodel.cpp" line="876"/>
         <source>Help</source>
         <translation>Hulp</translation>
     </message>
     <message>
-        <location filename="../../../../../custom-toolbox/qml/Main.qml" line="674"/>
+        <location filename="../qml/Main.qml" line="674"/>
         <source>Close</source>
         <translation>Sluiten</translation>
     </message>
     <message>
-        <location filename="../../../../../custom-toolbox/src/launchermodel.h" line="113"/>
+        <location filename="../src/launchermodel.h" line="113"/>
         <source>This is a custom launcher</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../../../../custom-toolbox/src/launchermodel.cpp" line="676"/>
-        <location filename="../../../../../custom-toolbox/src/launchermodel.cpp" line="684"/>
-        <location filename="../../../../../custom-toolbox/src/launchermodel.cpp" line="706"/>
-        <location filename="../../../../../custom-toolbox/src/launchermodel.cpp" line="758"/>
-        <location filename="../../../../../custom-toolbox/src/launchermodel.cpp" line="770"/>
+        <location filename="../src/launchermodel.cpp" line="676"/>
+        <location filename="../src/launchermodel.cpp" line="684"/>
+        <location filename="../src/launchermodel.cpp" line="706"/>
+        <location filename="../src/launchermodel.cpp" line="758"/>
+        <location filename="../src/launchermodel.cpp" line="770"/>
         <source>Execution Error</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../../../../custom-toolbox/src/launchermodel.cpp" line="619"/>
+        <location filename="../src/launchermodel.cpp" line="619"/>
         <source>Command is empty. Cannot execute.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../../../../custom-toolbox/src/launchermodel.cpp" line="676"/>
+        <location filename="../src/launchermodel.cpp" line="676"/>
         <source>The selected launcher is no longer available.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../../../../custom-toolbox/src/launchermodel.cpp" line="758"/>
+        <location filename="../src/launchermodel.cpp" line="758"/>
         <source>Failed to start command: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../../../../custom-toolbox/src/launchermodel.cpp" line="770"/>
+        <location filename="../src/launchermodel.cpp" line="770"/>
         <source>Failed to execute command: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../../../../custom-toolbox/src/launchermodel.cpp" line="706"/>
+        <location filename="../src/launchermodel.cpp" line="706"/>
         <source>Failed to start program: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../../../../custom-toolbox/src/launchermodel.cpp" line="511"/>
-        <location filename="../../../../../custom-toolbox/src/launchermodel.cpp" line="1049"/>
-        <location filename="../../../../../custom-toolbox/src/main.cpp" line="72"/>
+        <location filename="../src/launchermodel.cpp" line="511"/>
+        <location filename="../src/launchermodel.cpp" line="1049"/>
+        <location filename="../src/main.cpp" line="72"/>
         <source>File Open Error</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../../../../custom-toolbox/src/launchermodel.cpp" line="498"/>
-        <location filename="../../../../../custom-toolbox/src/main.cpp" line="184"/>
+        <location filename="../src/launchermodel.cpp" line="498"/>
+        <location filename="../src/main.cpp" line="184"/>
         <source>File Not Found</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../../../../custom-toolbox/src/launchermodel.cpp" line="656"/>
+        <location filename="../src/launchermodel.cpp" line="656"/>
         <source>Could not determine the unprivileged user. Refusing to run this launcher as root.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../../../../custom-toolbox/src/launchermodel.cpp" line="498"/>
-        <location filename="../../../../../custom-toolbox/src/main.cpp" line="185"/>
+        <location filename="../src/launchermodel.cpp" line="498"/>
+        <location filename="../src/main.cpp" line="185"/>
         <source>The file %1 does not exist.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../../../../custom-toolbox/src/launchermodel.cpp" line="125"/>
+        <location filename="../src/launchermodel.cpp" line="125"/>
         <source>No terminal emulator is installed in the system directories, so this cannot run as administrator in a terminal.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../../../../custom-toolbox/src/launchermodel.cpp" line="126"/>
+        <location filename="../src/launchermodel.cpp" line="126"/>
         <source>No terminal emulator found. Install one or set the TERMINAL environment variable.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../../../../custom-toolbox/src/launchermodel.cpp" line="511"/>
+        <location filename="../src/launchermodel.cpp" line="511"/>
         <source>Could not open file: </source>
         <translation>Kon bestand niet openen:</translation>
     </message>
     <message>
-        <location filename="../../../../../custom-toolbox/src/launchermodel.cpp" line="517"/>
-        <location filename="../../../../../custom-toolbox/src/launchermodel.cpp" line="553"/>
+        <location filename="../src/launchermodel.cpp" line="517"/>
+        <location filename="../src/launchermodel.cpp" line="553"/>
         <source>Parse Error</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../../../../custom-toolbox/src/launchermodel.cpp" line="517"/>
+        <location filename="../src/launchermodel.cpp" line="517"/>
         <source>The file %1 contains no recognizable launcher entries.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../../../../custom-toolbox/src/launchermodel.cpp" line="523"/>
+        <location filename="../src/launchermodel.cpp" line="523"/>
         <source>All launchers</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../../../../custom-toolbox/src/launchermodel.cpp" line="553"/>
+        <location filename="../src/launchermodel.cpp" line="553"/>
         <source>None of the entries in %1 match an installed application.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../../../../custom-toolbox/src/launchermodel.cpp" line="692"/>
+        <location filename="../src/launchermodel.cpp" line="692"/>
         <source>Launcher already running</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../../../../custom-toolbox/src/launchermodel.cpp" line="693"/>
+        <location filename="../src/launchermodel.cpp" line="693"/>
         <source>%1 is already running.</source>
         <translation>%1 is al actief.</translation>
     </message>
     <message>
-        <location filename="../../../../../custom-toolbox/src/launchermodel.cpp" line="954"/>
+        <location filename="../src/launchermodel.cpp" line="954"/>
         <source>Refusing to overwrite a non-Custom Toolbox autostart file: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../../../../custom-toolbox/src/launchermodel.cpp" line="1040"/>
+        <location filename="../src/launchermodel.cpp" line="1040"/>
         <source>Could not create directory: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../../../../custom-toolbox/src/launchermodel.cpp" line="862"/>
-        <location filename="../../../../../custom-toolbox/src/launchermodel.cpp" line="868"/>
-        <location filename="../../../../../custom-toolbox/src/launchermodel.cpp" line="883"/>
+        <location filename="../src/launchermodel.cpp" line="862"/>
+        <location filename="../src/launchermodel.cpp" line="868"/>
+        <location filename="../src/launchermodel.cpp" line="883"/>
         <source>Error</source>
         <translation>Fout</translation>
     </message>
     <message>
-        <location filename="../../../../../custom-toolbox/src/launchermodel.cpp" line="806"/>
+        <location filename="../src/launchermodel.cpp" line="806"/>
         <source>Editor command is empty.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../../../../custom-toolbox/src/launchermodel.cpp" line="868"/>
+        <location filename="../src/launchermodel.cpp" line="868"/>
         <source>Failed to launch the editor.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../../../../custom-toolbox/src/launchermodel.cpp" line="833"/>
+        <location filename="../src/launchermodel.cpp" line="833"/>
         <source>Could not determine the unprivileged user. Refusing to launch the editor as root.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../../../../custom-toolbox/src/launchermodel.cpp" line="876"/>
-        <location filename="../../../../../custom-toolbox/src/launchermodel.cpp" line="883"/>
+        <location filename="../src/launchermodel.cpp" line="876"/>
+        <location filename="../src/launchermodel.cpp" line="883"/>
         <source>Could not open %1.</source>
         <translation>%1. kon niet worden geopend</translation>
     </message>
     <message>
-        <location filename="../../../../../custom-toolbox/src/launchermodel.cpp" line="1085"/>
+        <location filename="../src/launchermodel.cpp" line="1085"/>
         <source>Could not reload the configuration. The previous configuration is still in use.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../../../../custom-toolbox/src/launchermodel.cpp" line="974"/>
-        <location filename="../../../../../custom-toolbox/src/launchermodel.cpp" line="985"/>
+        <location filename="../src/launchermodel.cpp" line="974"/>
+        <location filename="../src/launchermodel.cpp" line="985"/>
         <source>Could not write file: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../../../../custom-toolbox/src/launchermodel.cpp" line="1045"/>
+        <location filename="../src/launchermodel.cpp" line="1045"/>
         <source>Could not remove file: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../../../../custom-toolbox/src/main.cpp" line="61"/>
+        <location filename="../src/main.cpp" line="61"/>
         <source>Open List File</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../../../../custom-toolbox/src/main.cpp" line="63"/>
+        <location filename="../src/main.cpp" line="63"/>
         <source>List Files (*.list)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../../../../custom-toolbox/src/main.cpp" line="73"/>
+        <location filename="../src/main.cpp" line="73"/>
         <source>Could not open file. Do you want to try again?</source>
         <translation type="unfinished"></translation>
     </message>
@@ -362,32 +362,32 @@ Try a different search or category.</source>
 <context>
     <name>QObject</name>
     <message>
-        <location filename="../../../../../custom-toolbox/src/main.cpp" line="152"/>
+        <location filename="../src/main.cpp" line="152"/>
         <source>Custom Toolbox</source>
         <translation>Aangepast Gereedschap</translation>
     </message>
     <message>
-        <location filename="../../../../../custom-toolbox/src/main.cpp" line="135"/>
+        <location filename="../src/main.cpp" line="135"/>
         <source>This app can be used to create custom launchers: box of buttons/icons</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../../../../custom-toolbox/src/main.cpp" line="138"/>
+        <location filename="../src/main.cpp" line="138"/>
         <source>Don&apos;t show &apos;show this dialog at startup&apos; checkbox</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../../../../custom-toolbox/src/main.cpp" line="140"/>
+        <location filename="../src/main.cpp" line="140"/>
         <source>Full path and name of the .list file you want to load. Supports both custom format (Key=Value) and INI format ([Section]).</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../../../../custom-toolbox/src/main.cpp" line="164"/>
+        <location filename="../src/main.cpp" line="164"/>
         <source>Error</source>
         <translation>Fout</translation>
     </message>
     <message>
-        <location filename="../../../../../custom-toolbox/src/main.cpp" line="165"/>
+        <location filename="../src/main.cpp" line="165"/>
         <source>You seem to be logged in as root, please log out and log in as normal user to use this program.</source>
         <translation>U lijkt ingelogd te zijn als root, gelieve uit te loggen en in te loggen als normale gebruiker om dit programma te gebruiken.</translation>
     </message>

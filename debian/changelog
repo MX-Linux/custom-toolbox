@@ -1,3 +1,15 @@
+custom-toolbox (26.12) mx; urgency=medium
+
+  * Show titles and descriptions containing commas in INI-style launcher
+    lists instead of leaving them blank
+  * Keep all apps in an INI-style launcher list category when a comment above
+    them ends in a backslash or a comment after its heading contains a bracket
+  * Find translations, help and the license when the AppImage is extracted
+    and run from its folder
+  * Include the INI-style example launcher list in Arch packages
+
+ -- Adrian <adrian@mxlinux.org>  Sun, 06 Dec 2026 13:18:55 -0500
+
 custom-toolbox (26.11.2) mx; urgency=medium
 
   * Open Custom Toolbox on X11 even when the graphics driver cannot start
