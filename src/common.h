@@ -58,6 +58,4 @@ namespace Config {
     inline const QString DocDir = DataDir + "/doc/custom-toolbox";
     inline const QString HelpFile = DocDir + "/help.html";
     inline const QString LicenseFile = DocDir + "/license.html";
-    inline const QString ChangelogFile = DocDir + "/changelog.gz";
-    inline const QString ChangelogTextFile = DocDir + "/changelog";
 }
