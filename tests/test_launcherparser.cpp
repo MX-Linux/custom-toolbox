@@ -16,6 +16,7 @@ private slots:
     void stripsCommentsAfterLiteralExecutableNames();
     void skipsConflictingCustomFlags();
     void parsesIniFormatWithColonInAlias();
+    void readsCommaSeparatedIniText();
     void keepsLiteralIniAliasBoundaries_data();
     void keepsLiteralIniAliasBoundaries();
     void readsItemsFromEncodedSections_data();
@@ -140,6 +141,23 @@ void LauncherParserTest::parsesIniFormatWithColonInAlias()
     QCOMPARE(item.appName, "example");
     QCOMPARE(item.alias, "Example: Tool");
     QVERIFY(item.terminal);
+}
+
+void LauncherParserTest::readsCommaSeparatedIniText()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    QFile file(dir.filePath("launcher.list"));
+    QVERIFY(file.open(QFile::WriteOnly));
+    QVERIFY(file.write("[General]\nName=Base\nName[fr]=Outils, utilitaires\n"
+                       "Name[fr_CA]=Outils, applications\nComment=Apps, scripts, and tools\n") > 0);
+    file.close();
+    QSettings settings(file.fileName(), QSettings::IniFormat);
+
+    const auto result = LauncherParser::parseIni(settings, "fr_CA");
+    QCOMPARE(result.name, "Outils, applications");
+    QCOMPARE(result.comment, "Apps, scripts, and tools");
+    QCOMPARE(LauncherParser::parseIni(settings, "fr_FR").name, "Outils, utilitaires");
 }
 
 void LauncherParserTest::keepsLiteralIniAliasBoundaries_data()

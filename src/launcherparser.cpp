@@ -722,13 +722,20 @@ LauncherParser::ParseResult LauncherParser::parseIni(QSettings &settings, const 
     ParseResult result;
 
     // Keys under [General] are stored at root scope by QSettings.
+    auto readText = [&settings](const QString &key) {
+        const QVariant value = settings.value(key);
+        if (value.metaType().id() == QMetaType::QStringList) {
+            return value.toStringList().join(QStringLiteral(", "));
+        }
+        return value.toString();
+    };
     auto getLocalized = [&](const QString &key) -> QString {
-        QString val = settings.value(QStringLiteral("%1[%2]").arg(key, lang)).toString();
+        QString val = readText(QStringLiteral("%1[%2]").arg(key, lang));
         if (val.isEmpty()) {
-            val = settings.value(QStringLiteral("%1[%2]").arg(key, lang.section('_', 0, 0))).toString();
+            val = readText(QStringLiteral("%1[%2]").arg(key, lang.section('_', 0, 0)));
         }
         if (val.isEmpty()) {
-            val = settings.value(key).toString();
+            val = readText(key);
         }
         return val;
     };
