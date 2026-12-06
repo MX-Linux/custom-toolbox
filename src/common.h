@@ -21,6 +21,9 @@
  **********************************************************************/
 #pragma once
 
+#ifdef APPIMAGE_BUILD
+#include <QDir>
+#endif
 #include <QFileInfo>
 #include <QString>
 
@@ -35,7 +38,15 @@
 namespace Config {
     inline const QString SystemConfigDir = QStringLiteral(CUSTOM_TOOLBOX_SYSCONFDIR) + "/custom-toolbox";
 #ifdef APPIMAGE_BUILD
-    inline const QString BundleDir = qEnvironmentVariable("APPDIR");
+    inline const QString BundleDir = [] {
+        const QString appDir = qEnvironmentVariable("APPDIR");
+        if (!appDir.isEmpty()) {
+            return appDir;
+        }
+        // A directly invoked AppDir/usr/bin/custom-toolbox has no AppRun environment.
+        const QString executable = QFileInfo(QStringLiteral("/proc/self/exe")).symLinkTarget();
+        return executable.isEmpty() ? QString() : QDir::cleanPath(QFileInfo(executable).absolutePath() + "/../..");
+    }();
     inline const QString ConfigDir = QFileInfo(SystemConfigDir).isDir() ? SystemConfigDir : BundleDir + "/etc/custom-toolbox";
     inline const QString DataDir = BundleDir + "/usr/share";
 #else

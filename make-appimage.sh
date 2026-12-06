@@ -80,7 +80,9 @@ done < <(find "$prefix/qml" -name '*.so' -print0)
 cat > "$work/AppRun" <<'RUN'
 #!/bin/sh
 set -eu
-prefix=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)/usr
+APPDIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)
+export APPDIR
+prefix=$APPDIR/usr
 export XDG_DATA_DIRS="$prefix/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
 exec "$prefix/bin/custom-toolbox" "$@"
 RUN
