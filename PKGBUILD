@@ -41,7 +41,7 @@ package() {
     # Install configuration samples
     install -dm755 "${pkgdir}/etc/custom-toolbox"
     install -Dm644 custom-toolbox.conf "${pkgdir}/etc/custom-toolbox/custom-toolbox.conf"
-    install -Dm644 example.list "${pkgdir}/etc/custom-toolbox/example.list"
+    install -Dm644 -t "${pkgdir}/etc/custom-toolbox" example.list example-ini.list
 
     # Install desktop entry
     install -Dm644 custom-toolbox.desktop "${pkgdir}/usr/share/applications/custom-toolbox.desktop"
