@@ -67,7 +67,7 @@ ApplicationWindow {
     // so drop any active filter instead of stranding the user in a subset.
     onHideCategoriesChanged: {
         if (root.hideCategories) {
-            root.backend.selectedCategory = ""
+            root.backend.selectedCategoryIndex = 0
         }
     }
 
@@ -321,14 +321,13 @@ ApplicationWindow {
                         height: implicitHeight
                         text: modelData
                         selected: searchField.text.length === 0
-                                  && (root.backend.selectedCategory === modelData
-                                      || (index === 0 && root.backend.selectedCategory === ""))
+                                  && root.backend.selectedCategoryIndex === index
                         accentColor: root.accentColor
                         mutedTextColor: root.secondaryTextColor
                         hoverColor: root.accentWash
                         onClicked: {
                             searchField.clear()
-                            root.backend.selectedCategory = modelData
+                            root.backend.selectedCategoryIndex = index
                         }
                     }
                 }
@@ -406,14 +405,13 @@ ApplicationWindow {
                             width: Math.max(92, implicitWidth)
                             text: modelData
                             selected: searchField.text.length === 0
-                                      && (root.backend.selectedCategory === modelData
-                                          || (index === 0 && root.backend.selectedCategory === ""))
+                                      && root.backend.selectedCategoryIndex === index
                             accentColor: root.accentColor
                             mutedTextColor: root.secondaryTextColor
                             hoverColor: root.accentWash
                             onClicked: {
                                 searchField.clear()
-                                root.backend.selectedCategory = modelData
+                                root.backend.selectedCategoryIndex = index
                             }
                         }
                     }
@@ -447,8 +445,8 @@ ApplicationWindow {
                         Layout.fillWidth: true
                         Layout.minimumWidth: 0
                         text: searchField.text.length > 0 ? qsTr("Search results")
-                              : (root.backend.selectedCategory.length > 0
-                                 ? root.backend.selectedCategory : qsTr("All launchers"))
+                              : (root.backend.selectedCategoryIndex > 0
+                                 ? root.backend.categories[root.backend.selectedCategoryIndex] : qsTr("All launchers"))
                         color: root.primaryTextColor
                         font.pixelSize: root.baseFontSize + 12
                         font.weight: Font.Bold

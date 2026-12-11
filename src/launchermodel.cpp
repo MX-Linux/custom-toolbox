@@ -279,18 +279,18 @@ void LauncherModel::setSearch(const QString &value)
     refilter();
 }
 
-QString LauncherModel::selectedCategory() const
+int LauncherModel::selectedCategoryIndex() const
 {
-    return selectedCategoryName;
+    return selectedIndex;
 }
 
-void LauncherModel::setSelectedCategory(const QString &value)
+void LauncherModel::setSelectedCategoryIndex(int index)
 {
-    if (selectedCategoryName == value) {
+    if (index == selectedIndex || index < 0 || index >= categoryNames.size()) {
         return;
     }
-    selectedCategoryName = value;
-    emit selectedCategoryChanged();
+    selectedIndex = index;
+    emit selectedCategoryIndexChanged();
     refilter();
 }
 
@@ -333,13 +333,11 @@ void LauncherModel::refilter()
 {
     beginResetModel();
     visibleRows.clear();
-    const QString allCategory = categoryNames.value(0);
+    const QString category = categoryNames.value(selectedIndex);
     for (int i = 0; i < allItems.size(); ++i) {
         const ItemInfo &item = allItems.at(i);
         const bool hasSearch = !searchText.trimmed().isEmpty();
-        const bool categoryMatches = hasSearch || selectedCategoryName.isEmpty()
-                                     || selectedCategoryName == allCategory
-                                     || item.category == selectedCategoryName;
+        const bool categoryMatches = hasSearch || selectedIndex == 0 || item.category == category;
         const bool textMatches = !hasSearch || item.name.contains(searchText, Qt::CaseInsensitive)
                                  || item.comment.contains(searchText, Qt::CaseInsensitive)
                                  || item.category.contains(searchText, Qt::CaseInsensitive);
@@ -528,7 +526,7 @@ bool LauncherModel::readFile(const QString &path, bool reportErrors)
 
     clearDesktopFileCaches();
     QVector<ItemInfo> items;
-    QStringList newCategories {QCoreApplication::translate("MainWindow", "All launchers")};
+    QStringList newCategories;
     QHash<QString, QString> desktopFilesToWatch;
     QStringList inactiveFiles;
     for (const auto &parsedItem : parsed.items) {
@@ -593,10 +591,15 @@ bool LauncherModel::readFile(const QString &path, bool reportErrors)
     allItems = std::move(items);
     visibleRows.clear();
     endResetModel();
+    // Row zero represents the aggregate. Restore a real category by name if its
+    // position moved on reload. indexOf() returns -1 when that category disappeared.
+    const int newIndex = selectedIndex == 0 ? 0
+                                            : static_cast<int>(newCategories.indexOf(categoryNames.at(selectedIndex)) + 1);
+    newCategories.prepend(QCoreApplication::translate("MainWindow", "All launchers"));
     categoryNames = std::move(newCategories);
-    if (!selectedCategoryName.isEmpty() && !categoryNames.contains(selectedCategoryName)) {
-        selectedCategoryName.clear();
-        emit selectedCategoryChanged();
+    if (newIndex != selectedIndex) {
+        selectedIndex = newIndex;
+        emit selectedCategoryIndexChanged();
     }
     launcherTitle = parsed.name;
     launcherDescription = parsed.comment;

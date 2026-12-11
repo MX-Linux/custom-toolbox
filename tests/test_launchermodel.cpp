@@ -12,6 +12,7 @@
 #include <QTemporaryDir>
 #include <QTest>
 #include <QTextStream>
+#include <QTranslator>
 
 #include <algorithm>
 #include <csignal>
@@ -28,6 +29,7 @@ class TestLauncherModel : public QObject
 
 private slots:
     void filtersAndExposesLauncherRoles();
+    void filtersCategoryNamedLikeAggregate();
     void escapesAutostartExec_data();
     void escapesAutostartExec();
     void autostartLocation_data();
@@ -116,11 +118,11 @@ void TestLauncherModel::filtersAndExposesLauncherRoles()
     QCOMPARE(model.data(model.index(0), LauncherModel::CategoryRole).toString(), QStringLiteral("Second"));
 
     model.setSearch({});
-    model.setSelectedCategory(QStringLiteral("First"));
+    model.setSelectedCategoryIndex(1);
     QCOMPARE(model.rowCount(), 1);
     QCOMPARE(model.data(model.index(0), LauncherModel::NameRole).toString(), QStringLiteral("First Alias"));
 
-    model.setSelectedCategory({});
+    model.setSelectedCategoryIndex(0);
     QSignalSpy errors(&model, &LauncherModel::errorOccurred);
     model.launch(model.data(model.index(0), LauncherModel::SourceIndexRole).toInt());
     model.launch(model.data(model.index(1), LauncherModel::SourceIndexRole).toInt());
@@ -130,6 +132,48 @@ void TestLauncherModel::filtersAndExposesLauncherRoles()
     QTest::qWait(600);
     model.launch(model.data(model.index(1), LauncherModel::SourceIndexRole).toInt());
     QCOMPARE(errors.count(), 1);
+}
+
+void TestLauncherModel::filtersCategoryNamedLikeAggregate()
+{
+    class Translator final : public QTranslator
+    {
+        bool isEmpty() const override { return false; }
+        QString translate(const char *context, const char *source, const char *, int) const override
+        {
+            return QLatin1String(context) == QLatin1String("MainWindow") && QLatin1String(source) == QLatin1String("All launchers")
+                       ? QStringLiteral("Tous") : QString();
+        }
+    } translator;
+    QVERIFY(QCoreApplication::installTranslator(&translator));
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    qputenv("HOME", directory.path().toUtf8());
+    qputenv("XDG_DATA_HOME", directory.filePath("share").toUtf8());
+    const QString listPath = directory.filePath("categories.list");
+    const QByteArray collision = "Category=Tous\n/bin/true alias Widget\n";
+    const QByteArray other = "Category=Other\n/bin/false alias Other\n";
+    QVERIFY(writeFile(listPath, collision + other));
+    QCommandLineParser parser;
+    parser.addOption({QStringLiteral("remove-checkbox"), QStringLiteral("test option")});
+    QVERIFY(parser.parse({QStringLiteral("custom-toolbox")}));
+    LauncherIconProvider icons;
+    LauncherModel model(parser, listPath, icons);
+    QCOMPARE(model.categories(), QStringList({"Tous", "Tous", "Other"}));
+    model.setSelectedCategoryIndex(1);
+    QCOMPARE(model.rowCount(), 1);
+    QCOMPARE(model.data(model.index(0), LauncherModel::NameRole).toString(), QStringLiteral("Widget"));
+    model.setSelectedCategoryIndex(0);
+    QCOMPARE(model.rowCount(), 2);
+
+    model.setSelectedCategoryIndex(1);
+    QVERIFY(writeFile(listPath, other + collision));
+    QTRY_COMPARE(model.selectedCategoryIndex(), 2);
+    QCOMPARE(model.rowCount(), 1);
+    QCOMPARE(model.data(model.index(0), LauncherModel::NameRole).toString(), QStringLiteral("Widget"));
+    QVERIFY(writeFile(listPath, other));
+    QTRY_COMPARE(model.selectedCategoryIndex(), 0);
+    QCOMPARE(model.data(model.index(0), LauncherModel::NameRole).toString(), QStringLiteral("Other"));
 }
 
 void TestLauncherModel::escapesAutostartExec_data()

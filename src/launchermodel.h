@@ -34,7 +34,7 @@ class LauncherModel final : public QAbstractListModel
 {
     Q_OBJECT
     Q_PROPERTY(QString search READ search WRITE setSearch NOTIFY searchChanged)
-    Q_PROPERTY(QString selectedCategory READ selectedCategory WRITE setSelectedCategory NOTIFY selectedCategoryChanged)
+    Q_PROPERTY(int selectedCategoryIndex READ selectedCategoryIndex WRITE setSelectedCategoryIndex NOTIFY selectedCategoryIndexChanged)
     Q_PROPERTY(QStringList categories READ categories NOTIFY categoriesChanged)
     Q_PROPERTY(QString title READ title NOTIFY launcherChanged)
     Q_PROPERTY(QString description READ description NOTIFY launcherChanged)
@@ -67,8 +67,8 @@ public:
 
     [[nodiscard]] QString search() const;
     void setSearch(const QString &value);
-    [[nodiscard]] QString selectedCategory() const;
-    void setSelectedCategory(const QString &value);
+    [[nodiscard]] int selectedCategoryIndex() const;
+    void setSelectedCategoryIndex(int index);
     [[nodiscard]] QStringList categories() const;
     [[nodiscard]] QString title() const;
     [[nodiscard]] QString description() const;
@@ -93,7 +93,7 @@ public:
 
 signals:
     void searchChanged();
-    void selectedCategoryChanged();
+    void selectedCategoryIndexChanged();
     void categoriesChanged();
     void launcherChanged();
     void startupEnabledChanged();
@@ -108,7 +108,7 @@ private:
     QStringList categoryNames;
     LauncherIconProvider &iconProvider;
     QString searchText;
-    QString selectedCategoryName;
+    int selectedIndex {};
     QString launcherTitle {QCoreApplication::translate("MainWindow", "Custom Toolbox")};
     QString launcherDescription {QCoreApplication::translate("MainWindow", "This is a custom launcher")};
     QString launcherCustomName;
