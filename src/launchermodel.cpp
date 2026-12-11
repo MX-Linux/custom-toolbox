@@ -127,11 +127,6 @@ bool terminalCommand(const QStringList &command, bool asRoot, QString *program, 
     return false;
 }
 
-struct DesktopFileCandidate {
-    QString path;
-    int sourcePriority {};
-};
-
 QString desktopEntryValue(const QString &text, const QString &key, const QString &lang)
 {
     const QString exactKey = key + QLatin1Char('[') + lang + QLatin1String("]=");
@@ -355,42 +350,46 @@ void LauncherModel::refilter()
     endResetModel();
 }
 
-QString LauncherModel::getDesktopFileName(const QString &appName) const
+LauncherModel::DesktopFileMatches LauncherModel::desktopFileCandidates(const QString &appName) const
 {
     if (const auto cached = desktopFileCache.constFind(appName); cached != desktopFileCache.constEnd()) {
         return cached.value();
     }
+    DesktopFileMatches result;
     if (QFileInfo(appName).isAbsolute()) {
         const QString resolved = appName.endsWith(QLatin1String(".desktop"))
                                      ? appName : appName + QLatin1String(".desktop");
         if (QFile::exists(resolved)) {
-            desktopFileCache.insert(appName, resolved);
-            return resolved;
+            result.candidates.append(resolved);
+            desktopFileCache.insert(appName, result);
+            return result;
         }
     }
 
     const QString desktopName = appName.endsWith(QLatin1String(".desktop"))
                                     ? appName : appName + QLatin1String(".desktop");
-    QString result;
     for (const QString &path : QStandardPaths::standardLocations(QStandardPaths::ApplicationsLocation)) {
         QDirIterator iterator(path, {QStringLiteral("*.desktop")}, QDir::Files, QDirIterator::Subdirectories);
         while (iterator.hasNext()) {
             iterator.next();
             if (iterator.fileName().compare(desktopName, Qt::CaseInsensitive) == 0) {
-                result = iterator.filePath();
+                result.candidates.append(iterator.filePath());
                 break;
             }
         }
-        if (!result.isEmpty()) {
+        if (!result.candidates.isEmpty()) {
             break;
         }
     }
-    if (result.isEmpty()) {
+    if (result.candidates.isEmpty()) {
         buildDesktopFileIndex();
         result = desktopFileIndex.value(appName.toLower());
     }
-    if (result.isEmpty()) {
-        result = QStandardPaths::findExecutable(appName, defaultPath);
+    if (result.candidates.isEmpty() && result.maskingFiles.isEmpty()) {
+        const QString executable = QStandardPaths::findExecutable(appName, defaultPath);
+        if (!executable.isEmpty()) {
+            result.candidates.append(executable);
+        }
     }
     desktopFileCache.insert(appName, result);
     return result;
@@ -402,45 +401,48 @@ void LauncherModel::buildDesktopFileIndex() const
         return;
     }
     desktopFileIndexBuilt = true;
-    static const QRegularExpression execRegex(QStringLiteral(R"(^Exec=(.*)$)"),
-                                              QRegularExpression::MultilineOption);
-    QHash<QString, DesktopFileCandidate> candidates;
-    const QStringList paths = QStandardPaths::standardLocations(QStandardPaths::ApplicationsLocation);
-    // standardLocations() returns application directories in descending precedence
-    // (user directories first, system ones last), so the lower index wins. Ties within
-    // a single directory tree fall back to path order to keep the index deterministic.
-    auto insert = [&candidates](const QString &key, const QString &path, int priority) {
-        const auto current = candidates.constFind(key);
-        if (current == candidates.constEnd() || priority < current->sourcePriority
-            || (priority == current->sourcePriority && path < current->path)) {
-            candidates.insert(key, {.path = path, .sourcePriority = priority});
-        }
-    };
-    for (qsizetype priority = 0; priority < paths.size(); ++priority) {
-        QDirIterator iterator(paths.at(priority), {QStringLiteral("*.desktop")}, QDir::Files,
-                              QDirIterator::Subdirectories);
+    QHash<QString, QString> effectivePathById;
+    const QStringList roots = QStandardPaths::standardLocations(QStandardPaths::ApplicationsLocation);
+    for (const QString &root : roots) {
+        const QDir applications(root);
+        QStringList paths;
+        QDirIterator iterator(root, {QStringLiteral("*.desktop")}, QDir::Files, QDirIterator::Subdirectories);
         while (iterator.hasNext()) {
-            const QString path = iterator.next();
-            const QString baseName = QFileInfo(path).completeBaseName();
-            const QString suffix = baseName.section(QLatin1Char('.'), -1).toLower();
+            paths.append(iterator.next());
+        }
+        paths.sort();
+        for (const QString &path : std::as_const(paths)) {
+            // XDG directory precedence applies to the whole desktop ID, even when the
+            // higher-priority copy is hidden or no longer declares the same Exec.
+            const QString id = applications.relativeFilePath(path).replace(QLatin1Char('/'), QLatin1Char('-'));
+            const QString maskingFile = effectivePathById.value(id);
+            if (maskingFile.isEmpty()) {
+                effectivePathById.insert(id, path);
+            }
+            auto indexKey = [&](const QString &key) {
+                auto &matches = desktopFileIndex[key];
+                if (maskingFile.isEmpty()) {
+                    matches.candidates.append(path);
+                } else if (!matches.maskingFiles.contains(maskingFile)) {
+                    // The override may omit Exec or use a different command. Watch it,
+                    // but do not launch either copy via a key only the masked file had.
+                    matches.maskingFiles.append(maskingFile);
+                }
+            };
+
+            const QString suffix = QFileInfo(path).completeBaseName().section(QLatin1Char('.'), -1).toLower();
             if (!suffix.isEmpty()) {
-                insert(suffix, path, static_cast<int>(priority));
+                indexKey(suffix);
             }
             QFile file(path);
             if (file.open(QFile::ReadOnly | QFile::Text)) {
-                const auto match = execRegex.match(QString::fromUtf8(file.readAll()));
-                if (match.hasMatch()) {
-                    QString command = QProcess::splitCommand(match.captured(1)).value(0);
-                    command = QFileInfo(command).fileName().toLower();
-                    if (!command.isEmpty()) {
-                        insert(command, path, static_cast<int>(priority));
-                    }
+                const QString exec = desktopEntryValue(QString::fromUtf8(file.readAll()), QStringLiteral("Exec"), lang);
+                const QString command = QFileInfo(QProcess::splitCommand(exec).value(0)).fileName().toLower();
+                if (!command.isEmpty() && command != suffix) {
+                    indexKey(command);
                 }
             }
         }
-    }
-    for (auto iterator = candidates.constBegin(); iterator != candidates.constEnd(); ++iterator) {
-        desktopFileIndex.insert(iterator.key(), iterator->path);
     }
 }
 
@@ -528,8 +530,21 @@ bool LauncherModel::readFile(const QString &path, bool reportErrors)
     QVector<ItemInfo> items;
     QStringList newCategories {QCoreApplication::translate("MainWindow", "All launchers")};
     QHash<QString, QString> desktopFilesToWatch;
+    QStringList inactiveFiles;
     for (const auto &parsedItem : parsed.items) {
-        const QString desktopFile = getDesktopFileName(parsedItem.appName);
+        const auto matches = desktopFileCandidates(parsedItem.appName);
+        inactiveFiles.append(matches.maskingFiles);
+        ItemInfo item;
+        QString desktopFile;
+        for (const QString &candidate : matches.candidates) {
+            desktopFile = candidate;
+            item = getDesktopFileInfo(candidate);
+            if (!item.name.isEmpty()) {
+                break;
+            }
+            // An in-place edit may make this higher-priority entry eligible again.
+            inactiveFiles.append(candidate);
+        }
         // A missing desktop file can also fall back to a plain executable. Keep its
         // previous parent watched while this entry is still in the configuration.
         const QString watchPath = desktopFile.endsWith(QLatin1String(".desktop"))
@@ -537,10 +552,6 @@ bool LauncherModel::readFile(const QString &path, bool reportErrors)
         if (!watchPath.isEmpty()) {
             desktopFilesToWatch.insert(parsedItem.appName, watchPath);
         }
-        if (desktopFile.isEmpty()) {
-            continue;
-        }
-        ItemInfo item = getDesktopFileInfo(desktopFile);
         if (item.name.isEmpty()) {
             continue;
         }
@@ -562,7 +573,7 @@ bool LauncherModel::readFile(const QString &path, bool reportErrors)
         // a reload. The previous watches stay too, so a desktop file that is missing for now
         // is noticed when it reappears; the next successful reload drops what is obsolete.
         lastDesktopFileByApp.insert(desktopFilesToWatch);
-        watchDesktopFiles(watchedDesktopPaths + desktopFilesToWatch.values());
+        watchDesktopFiles(watchedDesktopPaths + desktopFilesToWatch.values() + inactiveFiles);
         report(QCoreApplication::translate("MainWindow", "Parse Error"), QCoreApplication::translate("MainWindow", "None of the entries in %1 match an installed application.").arg(path));
         return false;
     }
@@ -577,7 +588,7 @@ bool LauncherModel::readFile(const QString &path, bool reportErrors)
     QIcon::setThemeName(effectiveNewTheme);
 
     lastDesktopFileByApp = std::move(desktopFilesToWatch);
-    watchDesktopFiles(lastDesktopFileByApp.values());
+    watchDesktopFiles(lastDesktopFileByApp.values() + inactiveFiles);
     beginResetModel();
     allItems = std::move(items);
     visibleRows.clear();

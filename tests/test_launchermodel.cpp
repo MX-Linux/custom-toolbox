@@ -51,6 +51,8 @@ private slots:
     void decodesDesktopEntryStrings();
     void resolvesLiteralDesktopName_data();
     void resolvesLiteralDesktopName();
+    void triesDistinctDesktopIdsForExecutable_data();
+    void triesDistinctDesktopIdsForExecutable();
     void reloadsEditedDesktopFile();
     void reloadsWhenOnlyEntryIsUnhidden();
     void reloadsWhenRemovedDesktopFileReturns_data();
@@ -1007,6 +1009,61 @@ void TestLauncherModel::resolvesLiteralDesktopName()
     LauncherModel model(parser, listPath, icons);
     QCOMPARE(model.rowCount(), 1);
     QCOMPARE(model.data(model.index(0), LauncherModel::NameRole).toString(), QStringLiteral("Literal"));
+}
+
+void TestLauncherModel::triesDistinctDesktopIdsForExecutable_data()
+{
+    QTest::addColumn<QByteArray>("overrideContents");
+    QTest::addColumn<bool>("withOther");
+    QTest::newRow("hidden candidate") << QByteArray("Type=Application\nName=Hidden\nExec=/bin/true\nHidden=true\n") << true;
+    QTest::newRow("minimal hidden override") << QByteArray("Hidden=true\n") << false;
+    QTest::newRow("override changed command") << QByteArray("Type=Application\nName=New command\nExec=/bin/false\n") << true;
+}
+
+void TestLauncherModel::triesDistinctDesktopIdsForExecutable()
+{
+    QFETCH(QByteArray, overrideContents);
+    QFETCH(bool, withOther);
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    qputenv("HOME", directory.path().toUtf8());
+    qputenv("XDG_DATA_HOME", directory.filePath("share").toUtf8());
+    const QByteArray previousDirs = qgetenv("XDG_DATA_DIRS");
+    const auto restoreDirs = qScopeGuard([&] {
+        if (previousDirs.isNull()) {
+            qunsetenv("XDG_DATA_DIRS");
+        } else {
+            qputenv("XDG_DATA_DIRS", previousDirs);
+        }
+    });
+    qputenv("XDG_DATA_DIRS", directory.filePath("system").toUtf8());
+    const QString vendor = directory.filePath("share/applications/vendor");
+    const QString system = directory.filePath("system/applications");
+    QVERIFY(QDir().mkpath(vendor));
+    QVERIFY(QDir().mkpath(system));
+    const QByteArray alpha = "[Desktop Entry]\nType=Application\nName=Alpha\nExec=/bin/true\n";
+    const QString overridePath = vendor + "/alpha.desktop";
+    QVERIFY(writeFile(overridePath, "[Desktop Entry]\n" + overrideContents));
+    // vendor/alpha.desktop and vendor-alpha.desktop have the same XDG desktop ID.
+    QVERIFY(writeFile(system + "/vendor-alpha.desktop", alpha));
+    if (withOther) {
+        QVERIFY(writeFile(system + "/zeta.desktop", "[Desktop Entry]\nType=Application\nName=Zeta\nExec=/bin/true\n"));
+    }
+    const QString listPath = directory.filePath("candidates.list");
+    QVERIFY(writeFile(listPath, "Category=Utilities\ntrue\n"));
+
+    QCommandLineParser parser;
+    parser.addOption({QStringLiteral("remove-checkbox"), QStringLiteral("test option")});
+    QVERIFY(parser.parse({QStringLiteral("custom-toolbox")}));
+    LauncherIconProvider icons;
+    LauncherModel model(parser, listPath, icons);
+    QCOMPARE(model.rowCount(), withOther ? 1 : 0);
+    if (withOther) {
+        QCOMPARE(model.data(model.index(0), LauncherModel::NameRole).toString(), QStringLiteral("Zeta"));
+    }
+
+    QVERIFY(writeFile(overridePath, alpha));
+    QTRY_COMPARE(model.data(model.index(0), LauncherModel::NameRole).toString(), QStringLiteral("Alpha"));
 }
 
 void TestLauncherModel::reloadsEditedDesktopFile()

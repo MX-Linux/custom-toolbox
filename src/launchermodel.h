@@ -135,15 +135,19 @@ private:
     int configuredIconSize {};
     int configuredColumns {};
 
-    mutable QHash<QString, QString> desktopFileCache;
-    mutable QHash<QString, QString> desktopFileIndex;
+    struct DesktopFileMatches {
+        QStringList candidates;
+        QStringList maskingFiles;
+    };
+    mutable QHash<QString, DesktopFileMatches> desktopFileCache;
+    mutable QHash<QString, DesktopFileMatches> desktopFileIndex;
     QHash<QString, qint64> runningLaunchers;
     mutable bool desktopFileIndexBuilt {};
 
     void buildDesktopFileIndex() const;
     void clearDesktopFileCaches();
     [[nodiscard]] ItemInfo getDesktopFileInfo(const QString &path) const;
-    [[nodiscard]] QString getDesktopFileName(const QString &appName) const;
+    [[nodiscard]] DesktopFileMatches desktopFileCandidates(const QString &appName) const;
     [[nodiscard]] QString getDefaultEditor() const;
     bool prepareCommand(const ItemInfo &item, QString *program, QStringList *arguments,
                         QString *workingDirectory, QString *errorMessage) const;
