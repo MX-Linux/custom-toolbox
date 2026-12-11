@@ -44,6 +44,7 @@ ApplicationWindow {
     readonly property bool compactViewControls: shortWindow || !viewHeader.sideBySide
     property bool condensedView: false
     property bool hideCategories: false
+    readonly property bool searchActive: backend.search.length > 0
 
     Component.onCompleted: {
         if (backend.reloadMessage.length > 0) {
@@ -320,7 +321,7 @@ ApplicationWindow {
                         // replaced sized sidebar rows to the implicit height, so keep that.
                         height: implicitHeight
                         text: modelData
-                        selected: searchField.text.length === 0
+                        selected: !root.searchActive
                                   && root.backend.selectedCategoryIndex === index
                         accentColor: root.accentColor
                         mutedTextColor: root.secondaryTextColor
@@ -404,7 +405,7 @@ ApplicationWindow {
                             required property int index
                             width: Math.max(92, implicitWidth)
                             text: modelData
-                            selected: searchField.text.length === 0
+                            selected: !root.searchActive
                                       && root.backend.selectedCategoryIndex === index
                             accentColor: root.accentColor
                             mutedTextColor: root.secondaryTextColor
@@ -444,7 +445,7 @@ ApplicationWindow {
                     Text {
                         Layout.fillWidth: true
                         Layout.minimumWidth: 0
-                        text: searchField.text.length > 0 ? qsTr("Search results")
+                        text: root.searchActive ? qsTr("Search results")
                               : (root.backend.selectedCategoryIndex > 0
                                  ? root.backend.categories[root.backend.selectedCategoryIndex] : qsTr("All launchers"))
                         color: root.primaryTextColor
@@ -455,8 +456,8 @@ ApplicationWindow {
                     Text {
                         Layout.fillWidth: true
                         Layout.minimumWidth: 0
-                        text: searchField.text.length > 0
-                              ? qsTr("Results matching “%1”").arg(searchField.text)
+                        text: root.searchActive
+                              ? qsTr("Results matching “%1”").arg(root.backend.search)
                               : qsTr("Choose a launcher to start an application or task")
                         color: root.secondaryTextColor
                         font.pixelSize: root.baseFontSize

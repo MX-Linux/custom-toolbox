@@ -271,10 +271,11 @@ QString LauncherModel::search() const
 
 void LauncherModel::setSearch(const QString &value)
 {
-    if (searchText == value) {
+    const QString query = value.trimmed();
+    if (searchText == query) {
         return;
     }
-    searchText = value;
+    searchText = query;
     emit searchChanged();
     refilter();
 }
@@ -334,9 +335,9 @@ void LauncherModel::refilter()
     beginResetModel();
     visibleRows.clear();
     const QString category = categoryNames.value(selectedIndex);
+    const bool hasSearch = !searchText.isEmpty();
     for (int i = 0; i < allItems.size(); ++i) {
         const ItemInfo &item = allItems.at(i);
-        const bool hasSearch = !searchText.trimmed().isEmpty();
         const bool categoryMatches = hasSearch || selectedIndex == 0 || item.category == category;
         const bool textMatches = !hasSearch || item.name.contains(searchText, Qt::CaseInsensitive)
                                  || item.comment.contains(searchText, Qt::CaseInsensitive)

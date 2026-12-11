@@ -122,6 +122,15 @@ void TestLauncherModel::filtersAndExposesLauncherRoles()
     QCOMPARE(model.rowCount(), 1);
     QCOMPARE(model.data(model.index(0), LauncherModel::NameRole).toString(), QStringLiteral("First Alias"));
 
+    model.setSearch(QStringLiteral("  Second Alias  "));
+    QCOMPARE(model.search(), QStringLiteral("Second Alias"));
+    QCOMPARE(model.rowCount(), 1);
+    QCOMPARE(model.data(model.index(0), LauncherModel::NameRole).toString(), QStringLiteral("Second Alias"));
+    model.setSearch(QStringLiteral(" \t "));
+    QVERIFY(model.search().isEmpty());
+    QCOMPARE(model.rowCount(), 1);
+    QCOMPARE(model.data(model.index(0), LauncherModel::NameRole).toString(), QStringLiteral("First Alias"));
+
     model.setSelectedCategoryIndex(0);
     QSignalSpy errors(&model, &LauncherModel::errorOccurred);
     model.launch(model.data(model.index(0), LauncherModel::SourceIndexRole).toInt());
