@@ -55,6 +55,7 @@ private slots:
     void resolvesLiteralDesktopName();
     void triesDistinctDesktopIdsForExecutable_data();
     void triesDistinctDesktopIdsForExecutable();
+    void distinguishesShortDesktopNamesFromExecutables();
     void reloadsEditedDesktopFile();
     void reloadsWhenOnlyEntryIsUnhidden();
     void reloadsWhenRemovedDesktopFileReturns_data();
@@ -1099,6 +1100,9 @@ void TestLauncherModel::triesDistinctDesktopIdsForExecutable()
     QVERIFY(writeFile(overridePath, "[Desktop Entry]\n" + overrideContents));
     // vendor/alpha.desktop and vendor-alpha.desktop have the same XDG desktop ID.
     QVERIFY(writeFile(system + "/vendor-alpha.desktop", alpha));
+    // This file sorts before zeta and only matches the requested executable by its suffix.
+    QVERIFY(writeFile(system + "/org.example.true.desktop",
+                      "[Desktop Entry]\nType=Application\nName=Unrelated\nExec=/bin/false\n"));
     if (withOther) {
         QVERIFY(writeFile(system + "/zeta.desktop", "[Desktop Entry]\nType=Application\nName=Zeta\nExec=/bin/true\n"));
     }
@@ -1117,6 +1121,36 @@ void TestLauncherModel::triesDistinctDesktopIdsForExecutable()
 
     QVERIFY(writeFile(overridePath, alpha));
     QTRY_COMPARE(model.data(model.index(0), LauncherModel::NameRole).toString(), QStringLiteral("Alpha"));
+}
+
+void TestLauncherModel::distinguishesShortDesktopNamesFromExecutables()
+{
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    qputenv("HOME", directory.path().toUtf8());
+    qputenv("XDG_DATA_HOME", directory.filePath("share").toUtf8());
+    const QString applications = directory.filePath("share/applications");
+    QVERIFY(QDir().mkpath(applications));
+    const QString binary = directory.filePath("toolbox-test-program");
+    QVERIFY(writeFile(binary, "#!/bin/sh\nexit 0\n"));
+    QVERIFY(QFile::setPermissions(binary, QFile::ReadOwner | QFile::ExeOwner));
+    const QByteArray previousPath = qgetenv("PATH");
+    const auto restorePath = qScopeGuard([&] { qputenv("PATH", previousPath); });
+    qputenv("PATH", directory.path().toUtf8() + ':' + previousPath);
+    const QByteArray desktop = "[Desktop Entry]\nType=Application\nName=Desktop alias\nExec=/bin/false\n";
+    QVERIFY(writeFile(applications + "/org.example.toolbox-test-program.desktop", desktop));
+    QVERIFY(writeFile(applications + "/org.example.toolbox-test-shortname.desktop", desktop));
+    const QString listPath = directory.filePath("names.list");
+    QVERIFY(writeFile(listPath, "Category=Tools\ntoolbox-test-program\ntoolbox-test-shortname\n"));
+
+    QCommandLineParser parser;
+    parser.addOption({QStringLiteral("remove-checkbox"), QStringLiteral("test option")});
+    QVERIFY(parser.parse({QStringLiteral("custom-toolbox")}));
+    LauncherIconProvider icons;
+    LauncherModel model(parser, listPath, icons);
+    QCOMPARE(model.rowCount(), 2);
+    QCOMPARE(model.data(model.index(0), LauncherModel::NameRole).toString(), QStringLiteral("toolbox-test-program"));
+    QCOMPARE(model.data(model.index(1), LauncherModel::NameRole).toString(), QStringLiteral("Desktop alias"));
 }
 
 void TestLauncherModel::reloadsEditedDesktopFile()

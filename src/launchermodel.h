@@ -140,7 +140,8 @@ private:
         QStringList maskingFiles;
     };
     mutable QHash<QString, DesktopFileMatches> desktopFileCache;
-    mutable QHash<QString, DesktopFileMatches> desktopFileIndex;
+    mutable QHash<QString, DesktopFileMatches> executableIndex;
+    mutable QHash<QString, DesktopFileMatches> suffixIndex;
     QHash<QString, qint64> runningLaunchers;
     mutable bool desktopFileIndexBuilt {};
 

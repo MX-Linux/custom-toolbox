@@ -382,12 +382,16 @@ LauncherModel::DesktopFileMatches LauncherModel::desktopFileCandidates(const QSt
     }
     if (result.candidates.isEmpty()) {
         buildDesktopFileIndex();
-        result = desktopFileIndex.value(appName.toLower());
-    }
-    if (result.candidates.isEmpty() && result.maskingFiles.isEmpty()) {
-        const QString executable = QStandardPaths::findExecutable(appName, defaultPath);
-        if (!executable.isEmpty()) {
-            result.candidates.append(executable);
+        const QString key = appName.toLower();
+        result = executableIndex.value(key);
+        if (result.candidates.isEmpty() && result.maskingFiles.isEmpty()) {
+            const QString executable = QStandardPaths::findExecutable(appName, defaultPath);
+            if (!executable.isEmpty()) {
+                result.candidates.append(executable);
+            } else {
+                // A shortened desktop name is an alias only when no executable matches.
+                result = suffixIndex.value(key);
+            }
         }
     }
     desktopFileCache.insert(appName, result);
@@ -418,8 +422,7 @@ void LauncherModel::buildDesktopFileIndex() const
             if (maskingFile.isEmpty()) {
                 effectivePathById.insert(id, path);
             }
-            auto indexKey = [&](const QString &key) {
-                auto &matches = desktopFileIndex[key];
+            auto addMatch = [&](DesktopFileMatches &matches) {
                 if (maskingFile.isEmpty()) {
                     matches.candidates.append(path);
                 } else if (!matches.maskingFiles.contains(maskingFile)) {
@@ -431,14 +434,14 @@ void LauncherModel::buildDesktopFileIndex() const
 
             const QString suffix = QFileInfo(path).completeBaseName().section(QLatin1Char('.'), -1).toLower();
             if (!suffix.isEmpty()) {
-                indexKey(suffix);
+                addMatch(suffixIndex[suffix]);
             }
             QFile file(path);
             if (file.open(QFile::ReadOnly | QFile::Text)) {
                 const QString exec = desktopEntryValue(QString::fromUtf8(file.readAll()), QStringLiteral("Exec"), lang);
                 const QString command = QFileInfo(QProcess::splitCommand(exec).value(0)).fileName().toLower();
-                if (!command.isEmpty() && command != suffix) {
-                    indexKey(command);
+                if (!command.isEmpty()) {
+                    addMatch(executableIndex[command]);
                 }
             }
         }
@@ -448,7 +451,8 @@ void LauncherModel::buildDesktopFileIndex() const
 void LauncherModel::clearDesktopFileCaches()
 {
     desktopFileCache.clear();
-    desktopFileIndex.clear();
+    executableIndex.clear();
+    suffixIndex.clear();
     desktopFileIndexBuilt = false;
 }
 
