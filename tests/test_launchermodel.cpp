@@ -56,6 +56,8 @@ private slots:
     void triesDistinctDesktopIdsForExecutable_data();
     void triesDistinctDesktopIdsForExecutable();
     void distinguishesShortDesktopNamesFromExecutables();
+    void appliesDesktopIdOverrideToFilename_data();
+    void appliesDesktopIdOverrideToFilename();
     void reloadsEditedDesktopFile();
     void reloadsWhenOnlyEntryIsUnhidden();
     void reloadsWhenRemovedDesktopFileReturns_data();
@@ -1152,6 +1154,60 @@ void TestLauncherModel::distinguishesShortDesktopNamesFromExecutables()
     QCOMPARE(model.rowCount(), 2);
     QCOMPARE(model.data(model.index(0), LauncherModel::NameRole).toString(), QStringLiteral("toolbox-test-program"));
     QCOMPARE(model.data(model.index(1), LauncherModel::NameRole).toString(), QStringLiteral("Desktop alias"));
+}
+
+void TestLauncherModel::appliesDesktopIdOverrideToFilename_data()
+{
+    QTest::addColumn<QString>("userRelative");
+    QTest::addColumn<QString>("systemRelative");
+    const QString flat = QStringLiteral("vendor-toolbox-override.desktop");
+    const QString nested = QStringLiteral("vendor/toolbox-override.desktop");
+    QTest::newRow("nested user copy") << nested << flat;
+    QTest::newRow("flat user copy") << flat << nested;
+}
+
+void TestLauncherModel::appliesDesktopIdOverrideToFilename()
+{
+    QFETCH(QString, userRelative);
+    QFETCH(QString, systemRelative);
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    qputenv("HOME", directory.path().toUtf8());
+    qputenv("XDG_DATA_HOME", directory.filePath("share").toUtf8());
+    const QByteArray previousDirs = qgetenv("XDG_DATA_DIRS");
+    const auto restoreDirs = qScopeGuard([&] {
+        if (previousDirs.isNull()) {
+            qunsetenv("XDG_DATA_DIRS");
+        } else {
+            qputenv("XDG_DATA_DIRS", previousDirs);
+        }
+    });
+    qputenv("XDG_DATA_DIRS", directory.filePath("system").toUtf8());
+    const QString userFile = directory.filePath("share/applications/" + userRelative);
+    const QString systemFile = directory.filePath("system/applications/" + systemRelative);
+    QVERIFY(QDir().mkpath(QFileInfo(userFile).absolutePath()));
+    QVERIFY(QDir().mkpath(QFileInfo(systemFile).absolutePath()));
+    const QByteArray hidden = "[Desktop Entry]\nHidden=true\n";
+    QVERIFY(writeFile(userFile, hidden));
+    QVERIFY(writeFile(systemFile, "[Desktop Entry]\nType=Application\nName=System\nExec=/bin/true\n"));
+    const QString listPath = directory.filePath("explicit.list");
+    QVERIFY(writeFile(listPath, "Category=Tools\n" + QFileInfo(systemFile).fileName().toUtf8()
+                                    + "\n/bin/false alias Survivor\n"));
+    QCommandLineParser parser;
+    parser.addOption({QStringLiteral("remove-checkbox"), QStringLiteral("test option")});
+    QVERIFY(parser.parse({QStringLiteral("custom-toolbox")}));
+    LauncherIconProvider icons;
+    LauncherModel model(parser, listPath, icons);
+    const auto firstName = [&] { return model.data(model.index(0), LauncherModel::NameRole).toString(); };
+    QCOMPARE(model.rowCount(), 1);
+    QCOMPARE(firstName(), QStringLiteral("Survivor"));
+    QVERIFY(writeFile(userFile, "[Desktop Entry]\nType=Application\nName=User\nExec=/bin/true\n"));
+    QTRY_COMPARE(firstName(), QStringLiteral("User"));
+    QVERIFY(QFile::remove(userFile));
+    QTRY_COMPARE(firstName(), QStringLiteral("System"));
+    QVERIFY(writeFile(userFile, hidden));
+    QTRY_COMPARE(model.rowCount(), 1);
+    QCOMPARE(firstName(), QStringLiteral("Survivor"));
 }
 
 void TestLauncherModel::reloadsEditedDesktopFile()

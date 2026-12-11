@@ -15,6 +15,8 @@
 #include <QQuickImageProvider>
 #include <QTimer>
 
+#include <optional>
+
 #include "iteminfo.h"
 
 class LauncherIconProvider final : public QQuickImageProvider
@@ -137,14 +139,20 @@ private:
 
     struct DesktopFileMatches {
         QStringList candidates;
-        QStringList maskingFiles;
+        QStringList watchFiles;
     };
+    struct DesktopFileLocation {
+        QString path;
+        QString maskingFile;
+    };
+    mutable std::optional<QList<DesktopFileLocation>> cachedDesktopFiles;
     mutable QHash<QString, DesktopFileMatches> desktopFileCache;
     mutable QHash<QString, DesktopFileMatches> executableIndex;
     mutable QHash<QString, DesktopFileMatches> suffixIndex;
     QHash<QString, qint64> runningLaunchers;
     mutable bool desktopFileIndexBuilt {};
 
+    [[nodiscard]] const QList<DesktopFileLocation> &desktopFileLocations() const;
     void buildDesktopFileIndex() const;
     void clearDesktopFileCaches();
     [[nodiscard]] ItemInfo getDesktopFileInfo(const QString &path) const;

@@ -367,16 +367,16 @@ LauncherModel::DesktopFileMatches LauncherModel::desktopFileCandidates(const QSt
 
     const QString desktopName = appName.endsWith(QLatin1String(".desktop"))
                                     ? appName : appName + QLatin1String(".desktop");
-    for (const QString &path : QStandardPaths::standardLocations(QStandardPaths::ApplicationsLocation)) {
-        QDirIterator iterator(path, {QStringLiteral("*.desktop")}, QDir::Files, QDirIterator::Subdirectories);
-        while (iterator.hasNext()) {
-            iterator.next();
-            if (iterator.fileName().compare(desktopName, Qt::CaseInsensitive) == 0) {
-                result.candidates.append(iterator.filePath());
-                break;
+    for (const auto &location : desktopFileLocations()) {
+        if (QFileInfo(location.path).fileName().compare(desktopName, Qt::CaseInsensitive) == 0) {
+            if (location.maskingFile.isEmpty()) {
+                result.candidates.append(location.path);
+            } else {
+                // The lower copy supplies the requested basename, but the higher copy
+                // supplies the desktop entry. Changes to either can affect this lookup.
+                result.watchFiles.append(location.path);
+                result.candidates.append(location.maskingFile);
             }
-        }
-        if (!result.candidates.isEmpty()) {
             break;
         }
     }
@@ -384,7 +384,7 @@ LauncherModel::DesktopFileMatches LauncherModel::desktopFileCandidates(const QSt
         buildDesktopFileIndex();
         const QString key = appName.toLower();
         result = executableIndex.value(key);
-        if (result.candidates.isEmpty() && result.maskingFiles.isEmpty()) {
+        if (result.candidates.isEmpty() && result.watchFiles.isEmpty()) {
             const QString executable = QStandardPaths::findExecutable(appName, defaultPath);
             if (!executable.isEmpty()) {
                 result.candidates.append(executable);
@@ -398,12 +398,12 @@ LauncherModel::DesktopFileMatches LauncherModel::desktopFileCandidates(const QSt
     return result;
 }
 
-void LauncherModel::buildDesktopFileIndex() const
+const QList<LauncherModel::DesktopFileLocation> &LauncherModel::desktopFileLocations() const
 {
-    if (desktopFileIndexBuilt) {
-        return;
+    if (cachedDesktopFiles) {
+        return *cachedDesktopFiles;
     }
-    desktopFileIndexBuilt = true;
+    auto &locations = cachedDesktopFiles.emplace();
     QHash<QString, QString> effectivePathById;
     const QStringList roots = QStandardPaths::standardLocations(QStandardPaths::ApplicationsLocation);
     for (const QString &root : roots) {
@@ -422,27 +422,39 @@ void LauncherModel::buildDesktopFileIndex() const
             if (maskingFile.isEmpty()) {
                 effectivePathById.insert(id, path);
             }
-            auto addMatch = [&](DesktopFileMatches &matches) {
-                if (maskingFile.isEmpty()) {
-                    matches.candidates.append(path);
-                } else if (!matches.maskingFiles.contains(maskingFile)) {
-                    // The override may omit Exec or use a different command. Watch it,
-                    // but do not launch either copy via a key only the masked file had.
-                    matches.maskingFiles.append(maskingFile);
-                }
-            };
+            locations.append({path, maskingFile});
+        }
+    }
+    return locations;
+}
 
-            const QString suffix = QFileInfo(path).completeBaseName().section(QLatin1Char('.'), -1).toLower();
-            if (!suffix.isEmpty()) {
-                addMatch(suffixIndex[suffix]);
+void LauncherModel::buildDesktopFileIndex() const
+{
+    if (desktopFileIndexBuilt) {
+        return;
+    }
+    desktopFileIndexBuilt = true;
+    for (const auto &location : desktopFileLocations()) {
+        auto addMatch = [&](DesktopFileMatches &matches) {
+            if (location.maskingFile.isEmpty()) {
+                matches.candidates.append(location.path);
+            } else if (!matches.watchFiles.contains(location.maskingFile)) {
+                // The override may omit Exec or use a different command. Watch it,
+                // but do not launch either copy via a key only the masked file had.
+                matches.watchFiles.append(location.maskingFile);
             }
-            QFile file(path);
-            if (file.open(QFile::ReadOnly | QFile::Text)) {
-                const QString exec = desktopEntryValue(QString::fromUtf8(file.readAll()), QStringLiteral("Exec"), lang);
-                const QString command = QFileInfo(QProcess::splitCommand(exec).value(0)).fileName().toLower();
-                if (!command.isEmpty()) {
-                    addMatch(executableIndex[command]);
-                }
+        };
+
+        const QString suffix = QFileInfo(location.path).completeBaseName().section(QLatin1Char('.'), -1).toLower();
+        if (!suffix.isEmpty()) {
+            addMatch(suffixIndex[suffix]);
+        }
+        QFile file(location.path);
+        if (file.open(QFile::ReadOnly | QFile::Text)) {
+            const QString exec = desktopEntryValue(QString::fromUtf8(file.readAll()), QStringLiteral("Exec"), lang);
+            const QString command = QFileInfo(QProcess::splitCommand(exec).value(0)).fileName().toLower();
+            if (!command.isEmpty()) {
+                addMatch(executableIndex[command]);
             }
         }
     }
@@ -450,6 +462,7 @@ void LauncherModel::buildDesktopFileIndex() const
 
 void LauncherModel::clearDesktopFileCaches()
 {
+    cachedDesktopFiles.reset();
     desktopFileCache.clear();
     executableIndex.clear();
     suffixIndex.clear();
@@ -536,7 +549,7 @@ bool LauncherModel::readFile(const QString &path, bool reportErrors)
     QStringList filesToWatch;
     for (const auto &parsedItem : parsed.items) {
         const auto matches = desktopFileCandidates(parsedItem.appName);
-        QStringList paths = matches.maskingFiles;
+        QStringList paths = matches.watchFiles;
         ItemInfo item;
         for (const QString &candidate : matches.candidates) {
             if (candidate.endsWith(QLatin1String(".desktop"))) {
