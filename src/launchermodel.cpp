@@ -373,9 +373,15 @@ QString LauncherModel::getDesktopFileName(const QString &appName) const
                                     ? appName : appName + QLatin1String(".desktop");
     QString result;
     for (const QString &path : QStandardPaths::standardLocations(QStandardPaths::ApplicationsLocation)) {
-        QDirIterator iterator(path, {desktopName}, QDir::Files, QDirIterator::Subdirectories);
-        if (iterator.hasNext()) {
-            result = iterator.next();
+        QDirIterator iterator(path, {QStringLiteral("*.desktop")}, QDir::Files, QDirIterator::Subdirectories);
+        while (iterator.hasNext()) {
+            iterator.next();
+            if (iterator.fileName().compare(desktopName, Qt::CaseInsensitive) == 0) {
+                result = iterator.filePath();
+                break;
+            }
+        }
+        if (!result.isEmpty()) {
             break;
         }
     }

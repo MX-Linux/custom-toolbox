@@ -49,6 +49,8 @@ private slots:
     void keepsAutostartAcrossSymlinkRetarget();
     void leavesTargetLegacyAutostartWhenOpeningSymlink();
     void decodesDesktopEntryStrings();
+    void resolvesLiteralDesktopName_data();
+    void resolvesLiteralDesktopName();
     void reloadsEditedDesktopFile();
     void reloadsWhenOnlyEntryIsUnhidden();
     void reloadsWhenRemovedDesktopFileReturns();
@@ -965,6 +967,45 @@ void TestLauncherModel::decodesDesktopEntryStrings()
     QTRY_VERIFY(output.exists() && output.size() > 0);
     QVERIFY(output.open(QFile::ReadOnly));
     QCOMPARE(QString::fromUtf8(output.readAll()), QStringLiteral("MX Tools Suite"));
+}
+
+void TestLauncherModel::resolvesLiteralDesktopName_data()
+{
+    QTest::addColumn<bool>("withOther");
+    QTest::addColumn<QString>("fileName");
+    QTest::addColumn<QByteArray>("entry");
+    QTest::newRow("literal alone") << false << QStringLiteral("tool[1].desktop") << QByteArray("tool[1].desktop");
+    QTest::newRow("with wildcard match") << true << QStringLiteral("tool[1].desktop") << QByteArray("tool[1].desktop");
+    QTest::newRow("case-insensitive name") << false << QStringLiteral("org.example.Tool.desktop") << QByteArray("org.example.tool");
+}
+
+void TestLauncherModel::resolvesLiteralDesktopName()
+{
+    QFETCH(bool, withOther);
+    QFETCH(QString, fileName);
+    QFETCH(QByteArray, entry);
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    qputenv("HOME", directory.path().toUtf8());
+    qputenv("XDG_DATA_HOME", directory.filePath("share").toUtf8());
+    const QString applications = directory.filePath("share/applications");
+    QVERIFY(QDir().mkpath(applications));
+    if (withOther) {
+        QVERIFY(writeFile(applications + "/tool1.desktop",
+                          "[Desktop Entry]\nType=Application\nName=Other\nExec=/bin/false\n"));
+    }
+    QVERIFY(writeFile(QDir(applications).filePath(fileName),
+                      "[Desktop Entry]\nType=Application\nName=Literal\nExec=/bin/true\n"));
+    const QString listPath = directory.filePath("literal.list");
+    QVERIFY(writeFile(listPath, "Category=Utilities\n" + entry + "\n"));
+
+    QCommandLineParser parser;
+    parser.addOption({QStringLiteral("remove-checkbox"), QStringLiteral("test option")});
+    QVERIFY(parser.parse({QStringLiteral("custom-toolbox")}));
+    LauncherIconProvider icons;
+    LauncherModel model(parser, listPath, icons);
+    QCOMPARE(model.rowCount(), 1);
+    QCOMPARE(model.data(model.index(0), LauncherModel::NameRole).toString(), QStringLiteral("Literal"));
 }
 
 void TestLauncherModel::reloadsEditedDesktopFile()
