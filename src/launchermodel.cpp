@@ -532,28 +532,32 @@ bool LauncherModel::readFile(const QString &path, bool reportErrors)
     clearDesktopFileCaches();
     QVector<ItemInfo> items;
     QStringList newCategories;
-    QHash<QString, QString> desktopFilesToWatch;
-    QStringList inactiveFiles;
+    QHash<QString, QStringList> desktopFilesByApp;
+    QStringList filesToWatch;
     for (const auto &parsedItem : parsed.items) {
         const auto matches = desktopFileCandidates(parsedItem.appName);
-        inactiveFiles.append(matches.maskingFiles);
+        QStringList paths = matches.maskingFiles;
         ItemInfo item;
-        QString desktopFile;
         for (const QString &candidate : matches.candidates) {
-            desktopFile = candidate;
+            if (candidate.endsWith(QLatin1String(".desktop"))) {
+                paths.append(candidate);
+            }
             item = getDesktopFileInfo(candidate);
             if (!item.name.isEmpty()) {
                 break;
             }
-            // An in-place edit may make this higher-priority entry eligible again.
-            inactiveFiles.append(candidate);
         }
-        // A missing desktop file can also fall back to a plain executable. Keep its
-        // previous parent watched while this entry is still in the configuration.
-        const QString watchPath = desktopFile.endsWith(QLatin1String(".desktop"))
-                                      ? desktopFile : lastDesktopFileByApp.value(parsedItem.appName);
-        if (!watchPath.isEmpty()) {
-            desktopFilesToWatch.insert(parsedItem.appName, watchPath);
+        // Keep watching the parent of each missing candidate while an alternate is in use.
+        const QStringList previous = lastDesktopFilesByApp.value(parsedItem.appName);
+        for (const QString &previousPath : previous) {
+            if (!QFileInfo::exists(previousPath)) {
+                paths.append(previousPath);
+            }
+        }
+        if (!paths.isEmpty()) {
+            paths.removeDuplicates();
+            desktopFilesByApp.insert(parsedItem.appName, paths);
+            filesToWatch.append(paths);
         }
         if (item.name.isEmpty()) {
             continue;
@@ -575,8 +579,8 @@ bool LauncherModel::readFile(const QString &path, bool reportErrors)
         // resolved to: un-hiding one in place (e.g. removing Hidden=true) must still trigger
         // a reload. The previous watches stay too, so a desktop file that is missing for now
         // is noticed when it reappears; the next successful reload drops what is obsolete.
-        lastDesktopFileByApp.insert(desktopFilesToWatch);
-        watchDesktopFiles(watchedDesktopPaths + desktopFilesToWatch.values() + inactiveFiles);
+        lastDesktopFilesByApp.insert(desktopFilesByApp);
+        watchDesktopFiles(watchedDesktopPaths + filesToWatch);
         report(QCoreApplication::translate("MainWindow", "Parse Error"), QCoreApplication::translate("MainWindow", "None of the entries in %1 match an installed application.").arg(path));
         return false;
     }
@@ -590,8 +594,8 @@ bool LauncherModel::readFile(const QString &path, bool reportErrors)
     iconTheme = newTheme;
     QIcon::setThemeName(effectiveNewTheme);
 
-    lastDesktopFileByApp = std::move(desktopFilesToWatch);
-    watchDesktopFiles(lastDesktopFileByApp.values() + inactiveFiles);
+    lastDesktopFilesByApp = std::move(desktopFilesByApp);
+    watchDesktopFiles(filesToWatch);
     beginResetModel();
     allItems = std::move(items);
     visibleRows.clear();

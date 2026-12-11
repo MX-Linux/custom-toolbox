@@ -60,6 +60,7 @@ private slots:
     void reloadsWhenOnlyEntryIsUnhidden();
     void reloadsWhenRemovedDesktopFileReturns_data();
     void reloadsWhenRemovedDesktopFileReturns();
+    void restoresPreferredDesktopAfterFallback();
 };
 
 namespace
@@ -1259,6 +1260,45 @@ void TestLauncherModel::reloadsWhenRemovedDesktopFileReturns()
     QTRY_COMPARE(model.data(model.index(0), LauncherModel::NameRole).toString(), QStringLiteral("Returned Tool"));
     QCOMPARE(model.rowCount(), withSurvivor ? 2 : 1);
     QVERIFY(model.reloadMessage().isEmpty());
+}
+
+void TestLauncherModel::restoresPreferredDesktopAfterFallback()
+{
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    qputenv("HOME", directory.path().toUtf8());
+    qputenv("XDG_DATA_HOME", directory.filePath("share").toUtf8());
+    const QString applications = directory.filePath("share/applications");
+    const QString executable = directory.filePath("toolbox-fallback-test");
+    QVERIFY(QFile::link(QStringLiteral("/bin/true"), executable));
+    const QString preferred = applications + "/a/first.desktop";
+    const QString alternate = applications + "/b/second.desktop";
+    const QString last = applications + "/c/third.desktop";
+    const auto writeDesktop = [&](const QString &path, const QByteArray &name) {
+        return QDir().mkpath(QFileInfo(path).absolutePath())
+               && writeFile(path, "[Desktop Entry]\nType=Application\nName=" + name
+                                      + "\nExec=\"" + executable.toUtf8() + "\"\n");
+    };
+    QVERIFY(writeDesktop(preferred, "Preferred"));
+    QVERIFY(writeDesktop(alternate, "Alternate"));
+    QVERIFY(writeDesktop(last, "Last"));
+    const QString listPath = directory.filePath("fallback.list");
+    QVERIFY(writeFile(listPath, "Category=Tools\ntoolbox-fallback-test\n"));
+    QCommandLineParser parser;
+    parser.addOption({QStringLiteral("remove-checkbox"), QStringLiteral("test option")});
+    QVERIFY(parser.parse({QStringLiteral("custom-toolbox")}));
+    LauncherIconProvider icons;
+    LauncherModel model(parser, listPath, icons);
+    const auto name = [&] { return model.data(model.index(0), LauncherModel::NameRole).toString(); };
+    QCOMPARE(name(), QStringLiteral("Preferred"));
+    QVERIFY(QFile::remove(preferred));
+    QTRY_COMPARE(name(), QStringLiteral("Alternate"));
+    QVERIFY(QFile::remove(alternate));
+    QTRY_COMPARE(name(), QStringLiteral("Last"));
+    QVERIFY(writeDesktop(alternate, "Restored alternate"));
+    QTRY_COMPARE(name(), QStringLiteral("Restored alternate"));
+    QVERIFY(writeDesktop(preferred, "Restored preferred"));
+    QTRY_COMPARE(name(), QStringLiteral("Restored preferred"));
 }
 
 QTEST_MAIN(TestLauncherModel)
