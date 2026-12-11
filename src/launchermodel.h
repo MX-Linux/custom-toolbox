@@ -125,6 +125,7 @@ private:
     QTimer fileReloadTimer;
     QStringList desktopApplicationDirs;
     QStringList watchedDesktopPaths;
+    QHash<QString, QString> lastDesktopFileByApp;
     bool hideGui {};
     bool removeStartupCheckbox {};
     bool startupState {};

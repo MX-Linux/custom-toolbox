@@ -527,13 +527,19 @@ bool LauncherModel::readFile(const QString &path, bool reportErrors)
     clearDesktopFileCaches();
     QVector<ItemInfo> items;
     QStringList newCategories {QCoreApplication::translate("MainWindow", "All launchers")};
-    QStringList resolvedFiles;
+    QHash<QString, QString> desktopFilesToWatch;
     for (const auto &parsedItem : parsed.items) {
         const QString desktopFile = getDesktopFileName(parsedItem.appName);
+        // A missing desktop file can also fall back to a plain executable. Keep its
+        // previous parent watched while this entry is still in the configuration.
+        const QString watchPath = desktopFile.endsWith(QLatin1String(".desktop"))
+                                      ? desktopFile : lastDesktopFileByApp.value(parsedItem.appName);
+        if (!watchPath.isEmpty()) {
+            desktopFilesToWatch.insert(parsedItem.appName, watchPath);
+        }
         if (desktopFile.isEmpty()) {
             continue;
         }
-        resolvedFiles.append(desktopFile);
         ItemInfo item = getDesktopFileInfo(desktopFile);
         if (item.name.isEmpty()) {
             continue;
@@ -555,7 +561,8 @@ bool LauncherModel::readFile(const QString &path, bool reportErrors)
         // resolved to: un-hiding one in place (e.g. removing Hidden=true) must still trigger
         // a reload. The previous watches stay too, so a desktop file that is missing for now
         // is noticed when it reappears; the next successful reload drops what is obsolete.
-        watchDesktopFiles(watchedDesktopPaths + resolvedFiles);
+        lastDesktopFileByApp.insert(desktopFilesToWatch);
+        watchDesktopFiles(watchedDesktopPaths + desktopFilesToWatch.values());
         report(QCoreApplication::translate("MainWindow", "Parse Error"), QCoreApplication::translate("MainWindow", "None of the entries in %1 match an installed application.").arg(path));
         return false;
     }
@@ -569,7 +576,8 @@ bool LauncherModel::readFile(const QString &path, bool reportErrors)
     iconTheme = newTheme;
     QIcon::setThemeName(effectiveNewTheme);
 
-    watchDesktopFiles(resolvedFiles);
+    lastDesktopFileByApp = std::move(desktopFilesToWatch);
+    watchDesktopFiles(lastDesktopFileByApp.values());
     beginResetModel();
     allItems = std::move(items);
     visibleRows.clear();

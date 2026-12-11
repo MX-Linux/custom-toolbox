@@ -53,6 +53,7 @@ private slots:
     void resolvesLiteralDesktopName();
     void reloadsEditedDesktopFile();
     void reloadsWhenOnlyEntryIsUnhidden();
+    void reloadsWhenRemovedDesktopFileReturns_data();
     void reloadsWhenRemovedDesktopFileReturns();
 };
 
@@ -1067,8 +1068,16 @@ void TestLauncherModel::reloadsWhenOnlyEntryIsUnhidden()
     QCOMPARE(model.data(model.index(0), LauncherModel::NameRole).toString(), QStringLiteral("Hidden Tool"));
 }
 
+void TestLauncherModel::reloadsWhenRemovedDesktopFileReturns_data()
+{
+    QTest::addColumn<bool>("withSurvivor");
+    QTest::newRow("only entry") << false;
+    QTest::newRow("with surviving entry") << true;
+}
+
 void TestLauncherModel::reloadsWhenRemovedDesktopFileReturns()
 {
+    QFETCH(bool, withSurvivor);
     QTemporaryDir directory;
     QVERIFY(directory.isValid());
     qputenv("HOME", directory.path().toUtf8());
@@ -1078,7 +1087,11 @@ void TestLauncherModel::reloadsWhenRemovedDesktopFileReturns()
     const QString desktopPath = vendor + "/returning-tool.desktop";
     QVERIFY(writeFile(desktopPath, "[Desktop Entry]\nType=Application\nName=Original Tool\nExec=/bin/true\n"));
     const QString listPath = directory.filePath("returning.list");
-    QVERIFY(writeFile(listPath, "Name=Returning\nCategory=Utilities\nreturning-tool\n"));
+    QByteArray list = "Name=Returning\nCategory=Utilities\nreturning-tool\n";
+    if (withSurvivor) {
+        list += "/bin/true\n";
+    }
+    QVERIFY(writeFile(listPath, list));
 
     QCommandLineParser parser;
     parser.addOption({QStringLiteral("remove-checkbox"), QStringLiteral("test option")});
@@ -1087,13 +1100,20 @@ void TestLauncherModel::reloadsWhenRemovedDesktopFileReturns()
     LauncherModel model(parser, listPath, icons);
     QCOMPARE(model.data(model.index(0), LauncherModel::NameRole).toString(), QStringLiteral("Original Tool"));
 
-    // Let the reload fail while the file is gone, so recreating it is a separate change.
+    // Wait for the deletion to be processed before restoring the desktop file.
     QVERIFY(QFile::remove(desktopPath));
-    QTRY_VERIFY(!model.reloadMessage().isEmpty());
-    QCOMPARE(model.data(model.index(0), LauncherModel::NameRole).toString(), QStringLiteral("Original Tool"));
+    if (withSurvivor) {
+        QTRY_COMPARE(model.data(model.index(0), LauncherModel::NameRole).toString(), QStringLiteral("true"));
+        QCOMPARE(model.rowCount(), 1);
+        QVERIFY(model.reloadMessage().isEmpty());
+    } else {
+        QTRY_VERIFY(!model.reloadMessage().isEmpty());
+        QCOMPARE(model.data(model.index(0), LauncherModel::NameRole).toString(), QStringLiteral("Original Tool"));
+    }
 
     QVERIFY(writeFile(desktopPath, "[Desktop Entry]\nType=Application\nName=Returned Tool\nExec=/bin/true\n"));
     QTRY_COMPARE(model.data(model.index(0), LauncherModel::NameRole).toString(), QStringLiteral("Returned Tool"));
+    QCOMPARE(model.rowCount(), withSurvivor ? 2 : 1);
     QVERIFY(model.reloadMessage().isEmpty());
 }
 
