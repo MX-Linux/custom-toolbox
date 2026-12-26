@@ -27,6 +27,9 @@ private slots:
     void expandsEnvironmentVariablesInDesktopExec();
     void keepsEscapedAndMalformedReferencesLiteral();
     void dropsUnsetVariableToken();
+    void expandsDesktopFieldCodesAsArguments();
+    void rejectsMalformedDesktopExec_data();
+    void rejectsMalformedDesktopExec();
     void decodesDesktopExecEscapes_data();
     void decodesDesktopExecEscapes();
 };
@@ -337,6 +340,40 @@ void LauncherParserTest::dropsUnsetVariableToken()
                                              &program, &arguments));
     QCOMPARE(program, "app");
     QCOMPARE(arguments, (QStringList {"arg", "VAR="}));
+}
+
+void LauncherParserTest::expandsDesktopFieldCodesAsArguments()
+{
+    QString program;
+    QStringList arguments;
+    const QString exec = R"("/opt/My App/bin/start" %i --name=%c %F %k %% "" tail)";
+    const QString desktop = "/opt/My App/tool.desktop";
+    QVERIFY(LauncherParser::parseDesktopExec(exec, "Editor %F", "icon path", desktop, &program, &arguments));
+    QCOMPARE(program, "/opt/My App/bin/start");
+    QCOMPARE(arguments, (QStringList {"--icon", "icon path", "--name=Editor %F", desktop, "%", "", "tail"}));
+
+    // Without an icon %i must disappear along with the --icon switch.
+    QVERIFY(LauncherParser::parseDesktopExec("app before %i after", "Editor", "", desktop, &program, &arguments));
+    QCOMPARE(arguments, (QStringList {"before", "after"}));
+}
+
+void LauncherParserTest::rejectsMalformedDesktopExec_data()
+{
+    QTest::addColumn<QString>("exec");
+    QTest::newRow("unknown-code") << QString("app %Z");
+    QTest::newRow("trailing-percent") << QString("app 100%");
+    QTest::newRow("trailing-escape") << QString("app path\\");
+    QTest::newRow("unclosed-quote") << QString("app \"a b");
+    QTest::newRow("icon-with-prefix") << QString("app --icon=%i");
+    QTest::newRow("only-file-placeholder") << QString("%F");
+}
+
+void LauncherParserTest::rejectsMalformedDesktopExec()
+{
+    QFETCH(QString, exec);
+    QString program;
+    QStringList arguments;
+    QVERIFY(!LauncherParser::parseDesktopExec(exec, "Editor", "icon", "app.desktop", &program, &arguments));
 }
 
 void LauncherParserTest::decodesDesktopExecEscapes_data()
