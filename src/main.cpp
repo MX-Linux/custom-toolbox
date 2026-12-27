@@ -43,6 +43,7 @@
 #include "launchermodel.h"
 #include <cstdlib>
 #include <memory>
+#include <optional>
 #include <unistd.h>
 
 #ifndef VERSION
@@ -197,7 +198,11 @@ int main(int argc, char *argv[])
     }
 
     auto *iconProvider = new LauncherIconProvider;
-    LauncherModel launcherModel(parser, fileName, *iconProvider);
+    std::optional<LauncherModel::AppImage> appImage;
+#ifdef APPIMAGE_BUILD
+    appImage = LauncherModel::AppImage {Config::BundleDir, qEnvironmentVariable("APPIMAGE")};
+#endif
+    LauncherModel launcherModel(parser, fileName, *iconProvider, nullptr, appImage);
     QQmlApplicationEngine engine;
     engine.addImageProvider(QStringLiteral("launchericons"), iconProvider);
     engine.setInitialProperties({{QStringLiteral("backend"), QVariant::fromValue(&launcherModel)},

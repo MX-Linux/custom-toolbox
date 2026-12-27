@@ -59,8 +59,13 @@ public:
     };
     Q_ENUM(Role)
 
+    struct AppImage {
+        QString bundle;
+        QString executable;
+    };
     explicit LauncherModel(const QCommandLineParser &argParser, const QString &listFile,
-                           LauncherIconProvider &iconProvider, QObject *parent = nullptr);
+                           LauncherIconProvider &iconProvider, QObject *parent = nullptr,
+                           const std::optional<AppImage> &appImage = std::nullopt);
     ~LauncherModel() override;
 
     [[nodiscard]] int rowCount(const QModelIndex &parent = {}) const override;
@@ -116,6 +121,7 @@ private:
     QString launcherCustomName;
     QString fileLocation;
     QString fileName;
+    QString startupProgram {QStringLiteral("custom-toolbox")};
     QString guiEditor;
     QString iconTheme;
     QString reloadStatusMessage;
@@ -167,10 +173,11 @@ private:
     void runTracked(const QString &program, const QStringList &arguments,
                     const QString &trackingKey = {}, const QString &workingDirectory = {});
 
+    [[nodiscard]] bool prepareAppImageStartup(const AppImage &image);
     [[nodiscard]] QString autostartFilePath(const QString &sourceHash = {}) const;
     [[nodiscard]] QString autostartSourceHash() const;
     [[nodiscard]] QString canonicalAutostartSourceHash() const;
-    [[nodiscard]] bool autostartRunsThisList(const QString &path) const;
+    [[nodiscard]] bool autostartRunsThisList(const QString &path, QString *managedProgram = nullptr) const;
     [[nodiscard]] bool isLegacyAutostartFile(const QString &path) const;
     [[nodiscard]] bool isManagedAutostartFile(const QString &path, const QString &sourceHash = {}) const;
     void migrateLegacyAutostart();

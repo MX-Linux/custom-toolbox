@@ -192,7 +192,8 @@ QPixmap LauncherIconProvider::requestPixmap(const QString &id, QSize *size, cons
 }
 
 LauncherModel::LauncherModel(const QCommandLineParser &argParser, const QString &listFile,
-                             LauncherIconProvider &provider, QObject *parent)
+                             LauncherIconProvider &provider, QObject *parent,
+                             const std::optional<AppImage> &appImage)
     : QAbstractListModel(parent),
       iconProvider(provider),
       fileLocation(Config::ConfigDir),
@@ -218,9 +219,23 @@ LauncherModel::LauncherModel(const QCommandLineParser &argParser, const QString 
     connect(&fileWatcher, &QFileSystemWatcher::fileChanged, this, &LauncherModel::handleFileChanged);
     connect(&fileWatcher, &QFileSystemWatcher::directoryChanged, this, &LauncherModel::handleDirectoryChanged);
 
+    if (appImage && !prepareAppImageStartup(*appImage)) {
+        startupProgram.clear();
+    }
     readFile(fileName);
-    migrateLegacyAutostart();
-    startupState = isManagedAutostartFile(autostartFilePath());
+    if (!startupProgram.isEmpty()) {
+        migrateLegacyAutostart();
+        startupState = isManagedAutostartFile(autostartFilePath());
+        if (appImage && startupState) {
+            // Repair a moved AppImage without taking over a working native installation.
+            QString program;
+            QString error;
+            if (autostartRunsThisList(autostartFilePath(), &program) && program != startupProgram
+                && QStandardPaths::findExecutable(program).isEmpty() && !writeAutostartFile(&error)) {
+                qWarning() << error;
+            }
+        }
+    }
     watchFile(fileName);
     watchDesktopApplicationDirectories();
 }
@@ -322,7 +337,7 @@ bool LauncherModel::startupEnabled() const
 
 bool LauncherModel::startupVisible() const
 {
-    return !removeStartupCheckbox;
+    return !removeStartupCheckbox && !startupProgram.isEmpty();
 }
 
 QString LauncherModel::reloadMessage() const
@@ -934,6 +949,38 @@ void LauncherModel::openLicense()
     }
 }
 
+bool LauncherModel::prepareAppImageStartup(const AppImage &image)
+{
+    const QFileInfo program(image.executable);
+    const QString bundle = QFileInfo(image.bundle).canonicalFilePath();
+    if (bundle.isEmpty() || !program.isAbsolute() || !program.isFile() || !program.isExecutable()
+        || program.canonicalFilePath().startsWith(bundle + '/')) {
+        return false;
+    }
+    startupProgram = program.absoluteFilePath();
+    const QString source = QFileInfo(fileName).canonicalFilePath();
+    if (!source.startsWith(bundle + '/')) {
+        return !source.isEmpty();
+    }
+
+    // AppImage mount paths change on every launch. Open the same persistent
+    // copy for editing, file watching and startup, preserving user changes.
+    const QString data = QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation);
+    const QString path = data + "/bundled" + source.mid(bundle.size());
+    const QFileInfo copy(path);
+    if (data.isEmpty() || !QDir().mkpath(copy.absolutePath())) {
+        return false;
+    }
+    if (!copy.exists() && !QFile::copy(source, path)) {
+        return false;
+    }
+    if (!QFileInfo(path).isFile() || !QFileInfo(path).isReadable()) {
+        return false;
+    }
+    fileName = path;
+    return true;
+}
+
 // The autostart entry is identified by the list path it executes (fileName is absolute),
 // not by its symlink target, so retargeting a symlinked list keeps the same entry.
 QString LauncherModel::autostartSourceHash() const
@@ -966,7 +1013,7 @@ bool LauncherModel::isManagedAutostartFile(const QString &path, const QString &s
                   == (sourceHash.isEmpty() ? autostartSourceHash() : sourceHash);
 }
 
-bool LauncherModel::autostartRunsThisList(const QString &path) const
+bool LauncherModel::autostartRunsThisList(const QString &path, QString *managedProgram) const
 {
     QFile file(path);
     if (!file.open(QFile::ReadOnly | QFile::Text)) {
@@ -976,14 +1023,24 @@ bool LauncherModel::autostartRunsThisList(const QString &path) const
                                                                QStringLiteral("Exec"), lang);
     QString program;
     QStringList arguments;
-    return LauncherParser::parseDesktopExec(exec, {}, {}, path, &program, &arguments)
-           && program == QLatin1String("custom-toolbox") && arguments == QStringList {fileName};
+    if (!LauncherParser::parseDesktopExec(exec, {}, {}, path, &program, &arguments)
+        || arguments != QStringList {fileName}) {
+        return false;
+    }
+    if (managedProgram) {
+        *managedProgram = program;
+        return true;
+    }
+    return program == startupProgram || program == QLatin1String("custom-toolbox");
 }
 
 bool LauncherModel::isLegacyAutostartFile(const QString &path) const
 {
     if (!QFile::exists(path)) {
         return false;
+    }
+    if (autostartRunsThisList(path)) {
+        return true;
     }
     QSettings settings(path, QSettings::IniFormat);
     const QStringList parts = QProcess::splitCommand(settings.value(QStringLiteral("Desktop Entry/Exec")).toString());
@@ -1024,10 +1081,11 @@ bool LauncherModel::writeAutostartFile(QString *errorMessage) const
         *errorMessage = QCoreApplication::translate("MainWindow", "Could not write file: %1").arg(path);
         return false;
     }
+    const QString executable = startupProgram == "custom-toolbox" ? startupProgram : escape(quote(startupProgram));
     QTextStream stream(&file);
     stream << "[Desktop Entry]\nName=" << escape(launcherTitle)
            << "\nComment=" << escape(launcherDescription)
-           << "\nExec=custom-toolbox " << escape(quote(QFileInfo(fileName).absoluteFilePath()))
+           << "\nExec=" << executable << QLatin1Char(' ') << escape(quote(fileName))
            << "\nTerminal=false\nType=Application\nIcon=custom-toolbox\nCategories=XFCE;System\n"
               "StartupNotify=false\nX-Custom-Toolbox-Managed=true\nX-Custom-Toolbox-Source-SHA256="
            << autostartSourceHash() << '\n';
@@ -1078,7 +1136,7 @@ void LauncherModel::migrateLegacyAutostart()
 
 void LauncherModel::setStartupEnabled(bool enabled)
 {
-    if (startupState == enabled) {
+    if (startupProgram.isEmpty() || startupState == enabled) {
         return;
     }
     const QString directory = QFileInfo(autostartFilePath()).absolutePath();

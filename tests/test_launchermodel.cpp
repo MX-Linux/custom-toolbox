@@ -32,6 +32,7 @@ private slots:
     void filtersCategoryNamedLikeAggregate();
     void escapesAutostartExec_data();
     void escapesAutostartExec();
+    void appImageAutostart();
     void autostartLocation_data();
     void autostartLocation();
     void readsLayoutSettings_data();
@@ -243,6 +244,98 @@ void TestLauncherModel::escapesAutostartExec()
                                              &program, &arguments));
     QCOMPARE(program, "custom-toolbox");
     QCOMPARE(arguments, QStringList {listPath});
+}
+
+void TestLauncherModel::appImageAutostart()
+{
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    const QByteArray config = qgetenv("XDG_CONFIG_HOME");
+    const QByteArray data = qgetenv("XDG_DATA_HOME");
+    const auto restore = qScopeGuard([&] {
+        config.isNull() ? qunsetenv("XDG_CONFIG_HOME") : qputenv("XDG_CONFIG_HOME", config);
+        data.isNull() ? qunsetenv("XDG_DATA_HOME") : qputenv("XDG_DATA_HOME", data);
+    });
+    qputenv("XDG_CONFIG_HOME", directory.filePath("config").toUtf8());
+    qputenv("XDG_DATA_HOME", directory.filePath("app data").toUtf8());
+    const QString program = directory.filePath("My %f $Tools.AppImage");
+    QVERIFY(writeFile(program, "#!/bin/sh\n"));
+    QVERIFY(QFile::setPermissions(program, QFile::ReadOwner | QFile::ExeOwner));
+    const QDir startup(directory.filePath("config/autostart"));
+    const QString list = "/etc/custom-toolbox/example.list";
+    QCommandLineParser parser;
+    parser.addOption({QStringLiteral("remove-checkbox"), QStringLiteral("test option")});
+    QVERIFY(parser.parse({QStringLiteral("custom-toolbox")}));
+    const auto makeBundle = [&](const QString &mount) {
+        return QDir().mkpath(mount + "/etc/custom-toolbox")
+               && writeFile(mount + list, "Name=Tools\nCategory=Utilities\n/bin/true\n");
+    };
+    const QString first = directory.filePath("mount1");
+    QVERIFY(makeBundle(first));
+    LauncherIconProvider icons;
+    LauncherModel unavailable(parser, first + list, icons, nullptr, LauncherModel::AppImage {first, {}});
+    QVERIFY(!unavailable.startupVisible());
+    unavailable.setStartupEnabled(true);
+    QVERIFY(!unavailable.startupEnabled());
+    QString persistent;
+    {
+        LauncherModel model(parser, first + list, icons, nullptr, LauncherModel::AppImage {first, program});
+        QVERIFY(model.startupVisible());
+        model.setStartupEnabled(true);
+        QVERIFY(model.startupEnabled());
+        const auto entries = startup.entryList({"*.desktop"}, QDir::Files);
+        QCOMPARE(entries.size(), 1);
+        QFile entry(startup.filePath(entries.first()));
+        QVERIFY(entry.open(QIODevice::ReadOnly));
+        const auto exec = LauncherParser::extractLocalizedValue(QString::fromUtf8(entry.readAll()), "Exec", "en_US");
+        QString command;
+        QStringList args;
+        QVERIFY(LauncherParser::parseDesktopExec(exec, {}, {}, entry.fileName(), &command, &args));
+        QCOMPARE(command, program);
+        QCOMPARE(args.size(), 1);
+        persistent = args.first();
+        QVERIFY(persistent.startsWith(directory.filePath("app data/")));
+        QCOMPARE(entries.first(), "custom-toolbox-" + sourceHash(persistent).left(16) + ".desktop");
+    }
+    QVERIFY(QDir(first).removeRecursively());
+    QVERIFY(writeFile(persistent, "Name=Edited\nCategory=Utilities\n/bin/true\n"));
+    const QString second = directory.filePath("mount2");
+    QVERIFY(makeBundle(second));
+    LauncherModel reopened(parser, second + list, icons, nullptr, LauncherModel::AppImage {second, program});
+    QCOMPARE(reopened.title(), QStringLiteral("Edited"));
+    QVERIFY(reopened.startupEnabled());
+    const QString updated = directory.filePath("Tools-2.AppImage");
+    QVERIFY(QFile::rename(program, updated));
+    LauncherModel moved(parser, second + list, icons, nullptr, LauncherModel::AppImage {second, updated});
+    QVERIFY(moved.startupEnabled());
+    QFile entry(startup.filePath("custom-toolbox-" + sourceHash(persistent).left(16) + ".desktop"));
+    QVERIFY(entry.open(QIODevice::ReadOnly));
+    QVERIFY(entry.readAll().contains(updated.toUtf8()));
+    entry.close();
+    moved.setStartupEnabled(false);
+    QVERIFY(!entry.exists());
+
+    LauncherModel native(parser, persistent, icons);
+    native.setStartupEnabled(true);
+    QVERIFY(native.startupEnabled());
+    const QByteArray searchPath = qgetenv("PATH");
+    const auto restorePath = qScopeGuard([&] { qputenv("PATH", searchPath); });
+    qputenv("PATH", directory.path().toUtf8());
+    const QString installed = directory.filePath("custom-toolbox");
+    QVERIFY(QFile::copy(updated, installed));
+    LauncherModel shared(parser, persistent, icons, nullptr, LauncherModel::AppImage {second, updated});
+    QVERIFY(shared.startupEnabled());
+    QVERIFY(entry.open(QIODevice::ReadOnly));
+    QVERIFY(entry.readAll().contains("Exec=custom-toolbox "));
+    entry.close();
+    QVERIFY(QFile::remove(installed));
+    LauncherModel migrated(parser, persistent, icons, nullptr, LauncherModel::AppImage {second, updated});
+    QVERIFY(migrated.startupEnabled());
+    QVERIFY(entry.open(QIODevice::ReadOnly));
+    QVERIFY(entry.readAll().contains(updated.toUtf8()));
+    entry.close();
+    migrated.setStartupEnabled(false);
+    QVERIFY(startup.entryList({"*.desktop"}, QDir::Files).isEmpty());
 }
 
 void TestLauncherModel::autostartLocation_data()
